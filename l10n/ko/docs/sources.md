@@ -1,6 +1,6 @@
 # 출처
 
-> 원본 [docs/sources.md](../../../docs/sources.md)(AIHOT, 중국어, 커밋 b868d38)의 한국어 번역입니다. 한국어판에서 바뀌는 부분은 [README.ko.md](../../../README.ko.md)를 보세요.
+> 원본 [docs/sources.md](../../../docs/sources.md)(AIHOT, 중국어, 커밋 9508667)의 한국어 번역입니다. 한국어판에서 바뀌는 부분은 [README.ko.md](../../../README.ko.md)를 보세요.
 
 출처는 관리자 화면의 "출처" 페이지에서 관리합니다. 새로 만들고, 한 번 시험 삼아 가져와서 무엇이 들어오는지 보고, 빈도를 바꾸고, 켜고 끄고, 실패 원인과 최근 항목을 봅니다. 처음 시작할 때 `industry/sources.json` 에 있는 예시 출처를 불러옵니다.
 
@@ -82,7 +82,7 @@
 
 - `itemSelector` 는 페이지 전체에서 항목을 찾습니다. `linkSelector`, `titleSelector` 는 각 항목 안에서 처음 맞는 노드를 고르고, 항목 자신과 맞아도 됩니다. `.news-list` 를 고르면 컨테이너 하나만 잡혀서 보통 첫 뉴스만 나옵니다. `div` 만 쓰면 중첩된 컨테이너가 섞입니다. 되풀이해 나오는 뉴스 노드를 골라야 합니다.
 - 링크는 `href` 에서 가져옵니다. `/posts/first` 같은 상대 링크는 목록이 리디렉션된 뒤의 최종 주소를 기준으로 풀고, `baseUrl` 로 기준 주소를 정할 수도 있습니다. 제목은 노드의 텍스트를 씁니다. 같은 링크는 하나로 합칩니다. Markdown 목록에서 "Read more" 같은 버튼이 먼저 나오고 진짜 제목이 뒤에 나오면 진짜 제목을 씁니다. 목록 자신을 가리키는 링크는 보통 건너뜁니다.
-- 날짜는 항목 안에서 `publishedAtSelector` 를 찾아 `datetime`, `content`, `title` 속성과 텍스트를 차례로 시도합니다. 파싱할 수 없는 안내 문구가 같은 노드의 유효한 날짜를 가리지 않습니다. 시간대가 없는 날짜·시각에는 `publishedAtUtcOffset`(기본 `+08:00`)을 쓸 수 있습니다. 시간대가 붙은 시각은 원래 시간대의 뜻을 그대로 지키고, 순수한 `YYYY-MM-DD` 는 UTC 0시로 읽습니다. 불완전한 월, 제품 버전 번호, 달력에 없는 날짜는 발행일로 쓰지 않습니다.
+- 날짜는 항목 안에서 `publishedAtSelector` 를 찾아 `datetime`, `content`, `title` 속성과 텍스트를 차례로 시도합니다. 파싱할 수 없는 안내 문구가 같은 노드의 유효한 날짜를 가리지 않습니다. 시간대가 없는 날짜·시각에는 `publishedAtUtcOffset`(기본 `+08:00`)을 쓸 수 있습니다. 시간대가 붙은 시각은 원래 시간대의 뜻을 그대로 지키고, 순수한 `YYYY-MM-DD` 는 그 출처의 시간대(`publishedAtUtcOffset`) 0시로 읽고, `publicationTime` 은 그 달력 날짜를 그대로 둡니다. 불완전한 월, 제품 버전 번호, 달력에 없는 날짜는 발행일로 쓰지 않습니다.
 - `parseMode`: 일반 웹페이지는 기본이 `html` 입니다. `markdown` 은 Markdown 링크로 읽습니다. `docusaurus_changelog` 는 업데이트 기록의 제목을 읽습니다. `intercom_changelog` 는 Intercom 도움말 센터의 날짜 절을 따라 제목과 본문을 읽고, 절마다 자기 웹 주소 앵커를 지킵니다. 기본으로 UTC 달력 날짜로 읽고, `publishedAtUtcOffset` 을 정할 수도 있습니다. Jina 가 필요하면 `url` 을 `https://r.jina.ai/https://대상사이트/경로` 처럼 명시적으로 쓰고 `JINA_API_KEY` 를 설정합니다. 가져오지 못했다고 자동으로 바뀌지 않습니다. Jina 는 기본으로 Markdown 을 돌려줍니다. CSS 선택자를 계속 쓰려면 `parseMode: "html"` 을 명시적으로 설정합니다.
 - `detail`: 목록에 날짜, 제목, 요약이 없을 때 상세 페이지를 가져와 채웁니다(`publishedAtSelector`, `titleSelector`, `summarySelector` 등). `maxFetches` 는 한 번 돌 때 상세 페이지를 최대 몇 편 읽을지입니다. 설정하지 않으면 0, 즉 한 편도 읽지 않습니다. 한 편 읽을 때마다 요청이 하나 늘어나므로 출처가 직접 밝혀야 합니다. 읽기에 실패했거나 이번 회차 `maxFetches` 를 다 쓴 항목은 다음 가져오기에서 계속 채웁니다. 메타데이터를 채울 때 이미 확인한 본문은 남깁니다. 이미 진짜 제목이 있으면 목록에 여전히 "Read the Blog" 라고 적혀 있어도 버튼 문구로 되돌리지 않고, 제목이 길다는 이유만으로 상세 페이지를 다시 읽지도 않습니다. 상세 페이지 제목을 꼭 쓰게 하려면 `titleAuthoritative: true` 를 설정합니다. 상세 페이지와 본문 추출에서 시간대 없는 시각을 읽으면 먼저 `detail.publishedAtUtcOffset` 을 쓰고, 없으면 출처의 `publishedAtUtcOffset` 을 이어받으며, 둘 다 없으면 기본 `+08:00` 입니다. RSS, JSON 목록에도 `detail` 을 쓸 수 있습니다.
 - Jina 목록의 `detail.titleRegex`, `publishedAtRegex` 는 Jina 텍스트와 맞춰 보고, 같은 상세 응답 한 번을 함께 쓸 수 있습니다. CSS 선택자는 원래 사이트의 HTML 을 읽습니다. 실제로 읽을 수 있는 페이지에 맞춰 규칙을 고릅니다.
