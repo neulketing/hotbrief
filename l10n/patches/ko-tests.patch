@@ -13,27 +13,18 @@ index a212439..b2bb2bf 100644
 +  assert.ok(text.includes('FLASH-MARKER'));assert.ok(text.includes('신뢰할 수 없는 외부 자료'));
  });
 diff --git a/tests/analyze.test.ts b/tests/analyze.test.ts
-index 08083e8..494c581 100644
+index f0ab617..40d1850 100644
 --- a/tests/analyze.test.ts
 +++ b/tests/analyze.test.ts
-@@ -16,6 +16,7 @@ import { compactAnswerFirstSummary, enforceIdentity, MAX_BODY_CHARS, parseTransl
+@@ -17,6 +17,7 @@ import { isPoolEligible } from "@aihot/backend/publication/rules";
+ import { getBoss, QUEUES, stopBoss } from "@aihot/backend/jobs/queue";
+ import { compactAnswerFirstSummary, enforceIdentity, MAX_BODY_CHARS, parseTranslateOutput } from "@aihot/backend/editorial/writing";
  import { READER_WORDING } from "@aihot/industry/wording";
++import { ITEM_COPY } from "@aihot/site";
  import { SELECTION } from "@aihot/industry/selection";
  import { ITEM_TYPES } from "@aihot/industry/taxonomy";
-+import { ITEM_COPY } from "@aihot/site";
  
- const T = tag();
- const SOURCE = `test-analyze-${T}`;
-@@ -65,7 +66,7 @@ const provider = await stub((_hit, req) => {
-     if (marker === "SENSITIVE") return new Reply(400, { contentFilter: [{ level: 1, role: "user" }], error: { code: "1301", message: "系统检测到输入或生成内容可能包含不安全或敏感内容" } });
-     return answer({ itemType: "model_release", authorRole: "principal", tags: ["模型发布", "开源", "Agent", "不存在的标签"], editorialJudgment: `理由 ${marker}`, titleZh: `理解标题 ${marker}`, summaryZh: `理解摘要 ${marker}。第二句补充一个关键数字。` });
-   }
--  if (step === "structure") return answer({ category: "ai-models", tags: ["模型发布", "推理"], subjects: ["anthropic", "unknown-co"], scope: "single", fact: { title: `事实 ${marker}`, subject: "某公司", action: "发布", object: "模型", occurredAt: null, evidence: "a lab released a model", conditions: [] } });
-+  if (step === "structure") return answer({ category: "ai-models", /* HotBrief ko: the edition's tags */ tags: ["모델 출시", "추론"], subjects: ["anthropic", "unknown-co"], scope: "single", fact: { title: `事实 ${marker}`, subject: "某公司", action: "发布", object: "模型", occurredAt: null, evidence: "a lab released a model", conditions: [] } });
-   return answer(`title_zh: 翻译标题 ${marker}\nsummary_zh: 翻译摘要 ${marker}。第二句补充影响。`);
- });
- pointModels(provider.url);
-@@ -103,7 +104,7 @@ test("a selected item: prefilter, two scores, the content understanding and the
+@@ -119,7 +120,7 @@ test("a selected item: prefilter, two scores, the content understanding and the
    const r = await row(id);
    assert.deepEqual([r.title_zh, r.reason_zh, r.category, r.receipt_ids.length], ["理解标题 CLEAR", "理由 CLEAR", "ai-models", 5]);
    // Failure case: the writer's independent labels contradict the structural category.
@@ -42,7 +33,7 @@ index 08083e8..494c581 100644
    assert.deepEqual(r.subjects, ["anthropic"]);
    assert.deepEqual([r.output.writer, r.output.itemType, r.output.prefilter.label, r.output.fact.title], ["understand", "model_release", "PASS", "事实 CLEAR"]);
    assert.equal(r.output.scope, "single");
-@@ -122,7 +123,7 @@ test("a word the site keeps from readers goes back once to be changed; copy with
+@@ -138,7 +139,7 @@ test("a word the site keeps from readers goes back once to be changed; copy with
      const r = await row(id);
      assert.deepEqual([r.title_zh, r.reason_zh], ["标题里换了说法 WORDY", "理由里换了说法 WORDY"], "the mended copy is stored");
      const sent = requests.find((q) => q.marker === "WORDY" && q.step === "wording")!;
@@ -51,7 +42,7 @@ index 08083e8..494c581 100644
      assert.ok(!requests.some((q) => q.step === "wording" && q.marker !== "WORDY"), "the other items' copy uses none");
    } finally {
      (READER_WORDING as Array<readonly [RegExp, string]>).pop();
-@@ -187,7 +188,7 @@ test("a near-selected item is written like a selected one; below the floor it is
+@@ -203,7 +204,7 @@ test("a near-selected item is written like a selected one; below the floor it is
    const low = await analyzeArticle(lowId);
    assert.deepEqual([low!.output!.selected, low!.output!.titleZh, low!.output!.reasonZh], [false, "翻译标题 LOW", null]);
    assert.deepEqual(calls("LOW").sort(), ["prefilter", "score", "score", "structure", "summarize"]);
@@ -60,58 +51,52 @@ index 08083e8..494c581 100644
  });
  
  test("the prefilter's BLOCK stops everything; UNKNOWN with material goes on like PASS", async () => {
-@@ -224,7 +225,8 @@ test("a feed summary alone: the article page is fetched first, then the whole ar
+@@ -239,8 +240,9 @@ test("a feed summary alone: the article page is fetched first, then the whole ar
+ });
  
  test("a short post in Chinese is its own copy; a content-filter refusal is translated instead", async () => {
-   // The tag rides as a hashtag, which the language check strips.
+-  // The tag rides as a hashtag, which the language check strips.
 -  const text = `推文：今天把智能体接进了工作流，效果不错。#t${T}`;
-+  // HotBrief ko: a short post in the reader's language (Korean) is its own copy; 推文 stays as the stub's marker.
-+  const text = `推文: 오늘 에이전트를 업무 흐름에 붙였는데 효과가 좋다. #t${T}`;
++  // The tag rides as a hashtag, which the language check strips. HotBrief ko: a short post already in the reader's
++  // language (Korean) is its own copy; "推文" stays only as the stub's marker.
++  const text = `推文 포스트: 오늘 에이전트를 워크플로에 연결했는데 효과가 좋았다. #t${T}`;
+   const postIdForFixture = "19000000000008";
    const { articleId } = await upsertMaterial({
-     sourceId: X_SOURCE, url: `https://x.com/test/status/1${Date.now()}`, title: text, via: "fetch", publishedAt: new Date(),
-     xPost: { tweetId: `1${Date.now()}`, authorName: "测试", handle: "test", text },
-@@ -238,9 +240,10 @@ test("a short post in Chinese is its own copy; a content-filter refusal is trans
+     sourceId: X_SOURCE, url: `https://x.com/test/status/${postIdForFixture}`, title: text, via: "fetch", publishedAt: new Date(Date.now() - 60_000),
+@@ -255,9 +257,10 @@ test("a short post in Chinese is its own copy; a content-filter refusal is trans
  });
  
  test("guards: a company the input does not name is not written in; long summaries are cut at sentences", () => {
 -  const input = { title: "某实验室发布新模型", text: "某实验室发布了一个新模型，参数规模和价格都有说明。", sourceKind: "rss" };
 -  const guarded = enforceIdentity(input, { titleZh: "OpenAI 发布新模型", summaryZh: "某实验室发布新模型。" });
 -  assert.deepEqual([guarded.titleZh, guarded.summaryZh, guarded.identityGuard.outcome], ["某实验室发布新模型", "某实验室发布新模型。", "fallback"]);
-+  // HotBrief ko: the fallback title is the original only when it is in the reader's language, so the input is Korean.
-+  const input = { title: "한 연구소가 새 모델 공개", text: "한 연구소가 새 모델을 공개했고, 파라미터 규모와 가격도 밝혔다.", sourceKind: "rss" };
-+  const guarded = enforceIdentity(input, { titleZh: "OpenAI, 새 모델 공개", summaryZh: "한 연구소가 새 모델을 공개했다." });
-+  assert.deepEqual([guarded.titleZh, guarded.summaryZh, guarded.identityGuard.outcome], ["한 연구소가 새 모델 공개", "한 연구소가 새 모델을 공개했다.", "fallback"]);
++  // HotBrief ko: the fallback title is the input's own when it is already in the reader's language (Korean).
++  const input = { title: "어느 연구소가 새 모델 공개", text: "어느 연구소가 새 모델을 공개했고 파라미터 규모와 가격도 밝혔다.", sourceKind: "rss" };
++  const guarded = enforceIdentity(input, { titleZh: "OpenAI 새 모델 공개", summaryZh: "어느 연구소가 새 모델을 공개했다." });
++  assert.deepEqual([guarded.titleZh, guarded.summaryZh, guarded.identityGuard.outcome], ["어느 연구소가 새 모델 공개", "어느 연구소가 새 모델을 공개했다.", "fallback"]);
    // The identity lexicon: a Chinese rendering of a company the input names in English is no invention.
    const alibaba = { title: "Alibaba ships a new coding model", text: "Alibaba released a coding model with pricing details.", sourceKind: "rss" };
    assert.equal(enforceIdentity(alibaba, { titleZh: "阿里巴巴发布编程模型", summaryZh: "阿里巴巴发布了编程模型并公布价格。" }).identityGuard.outcome, "pass");
 diff --git a/tests/architecture.test.ts b/tests/architecture.test.ts
-index e0f27b8..afce977 100644
+index 8f65360..0a82c6a 100644
 --- a/tests/architecture.test.ts
 +++ b/tests/architecture.test.ts
-@@ -167,10 +167,11 @@ test("every environment variable the code reads is listed in a template, and eve
- // copy kept milliseconds and one did not, one threw on a 13th month, one formatted through a locale.
- // Caught: offset arithmetic, a zone glued onto an interpolated date or time, Intl or SQL given the zone's
+@@ -331,7 +331,7 @@ test("every environment variable the code reads is listed in a template, and eve
  // name. A fixed instant written with its zone, or a parser's default zone, converts nothing.
-+// HotBrief ko: the site clock is Asia/Seoul (UTC+9), so a conversion of either clock counts.
  const convertsBeijingTime = (line: string) =>
--  /(?<![\d.])8 ?\* ?(?:3_?600|60 ?\* ?60)/.test(line)
+   /(?<![\d.])8 ?\* ?(?:3_?600|60 ?\* ?60|HOUR\b)|(?<![\d.])28_?800\b/.test(line)
 -  || (line.includes("+08:00") && line.includes("${"))
--  || /(?:timeZone:|AT TIME ZONE) ?["']Asia\/Shanghai/.test(line);
-+  /(?<![\d.])[89] ?\* ?(?:3_?600|60 ?\* ?60)/.test(line)
 +  || (/\+0[89]:00/.test(line) && line.includes("${"))
-+  || /(?:timeZone:|AT TIME ZONE) ?["']Asia\/(?:Shanghai|Seoul)/.test(line);
+   || /(?:timeZone:|tz:|AT TIME ZONE) ?["']Asia\/Shanghai/.test(line);
  const CONVERTS_BEIJING_TIME: Record<string, string> = {
    "packages/contracts/src/time.ts": "the conversions themselves",
-   "packages/backend/src/editorial/analyze.ts": "the score input keeps the form its prompt was tuned on (whole seconds without .000)",
 diff --git a/tests/category-corrections.test.ts b/tests/category-corrections.test.ts
-index 101b800..1266422 100644
+index 063b94f..845620c 100644
 --- a/tests/category-corrections.test.ts
 +++ b/tests/category-corrections.test.ts
-@@ -14,10 +14,11 @@ import { QUEUES, getBoss, stopBoss } from "@aihot/backend/jobs/queue";
- 
+@@ -15,9 +15,9 @@ import { QUEUES, getBoss, stopBoss } from "@aihot/backend/jobs/queue";
  after(async () => { await stopBoss(); await closeDb(); });
  
-+// HotBrief ko: tags and section names are the edition's (l10n/ko/industry/taxonomy.ts).
  test("new models require a launch classification as well as an official, new model event", () => {
 -  const base = { category: "ai-models", tags: ["模型发布"], authority: 0, previous: null,
 +  const base = { category: "ai-models", tags: ["모델 출시"], authority: 0, previous: null,
@@ -121,16 +106,16 @@ index 101b800..1266422 100644
      { ...base, category: "ai-products" }, { ...base, authority: 3 },
      { ...base, previous: { key: "2026-09-30", title: "已报过的发布" } }, { ...base, tags: [] }];
    assert.equal(dailyMetrics(rows).modelsReleased, 1);
-@@ -30,20 +31,20 @@ test("category corrections revise every standard report atomically without selec
+@@ -30,20 +30,20 @@ test("category corrections revise every standard report atomically without selec
    await sql`INSERT INTO sources (id,name,kind,tier,participation_mode) VALUES (${sourceId},'Category fixture','rss','T1','editorial')`;
-   const { articleId } = await upsertMaterial({ sourceId, url: `https://example.com/${sourceId}`, title: "开源推理工具", bodyText: "工具正文", bodyStatus: "ok", via: "fetch", publishedAt: new Date() });
+   const { articleId } = await upsertMaterial({ sourceId, url: `https://example.com/${sourceId}`, title: "开源推理工具", bodyText: "工具正文", bodyStatus: "ok", via: "fetch", publishedAt: new Date(Date.now() - 60_000) });
    await sql`INSERT INTO analyses (article_id,input_revision,origin,relevance,category,tags,title_zh,summary_zh,score,selected)
 -    VALUES (${articleId},1,'rule','pass','ai-models',ARRAY['模型发布','DeepSeek'],'开源推理工具','冻结摘要',88,true)`;
 +    VALUES (${articleId},1,'rule','pass','ai-models',ARRAY['모델 출시','DeepSeek'],'开源推理工具','冻结摘要',88,true)`;
    const [story] = await sql`INSERT INTO stories (public_id,title) VALUES (gen_random_uuid(),'工具事件') RETURNING id`;
    const [fact] = await sql`INSERT INTO facts (public_id,title,story_id) VALUES (${`f-${tag()}`},'工具发布',${story!.id}) RETURNING id`;
    await sql`INSERT INTO fact_articles (fact_id,article_id,role) VALUES (${fact!.id},${articleId},'report')`;
-   await publishArticle(articleId, { releasedAt: new Date() });
+   await publishArticle(articleId, { releasedAt: new Date(Date.now() - 60_000) });
    const entry = { itemId: articleId, title: "冻结标题", summary: "冻结摘要", sourceId, firstParty: true, role: "官方" };
    const contents = [
 -    { kind: "daily", key: "2097-01-02", content: { leadItemId: articleId, lead: { title: "冻结头条" }, highlights: [articleId], flashes: [], sections: [{ label: "模型发布/更新", items: [entry] }], metrics: { totalEvents: 1, modelsReleased: 1 } } },
@@ -138,30 +123,30 @@ index 101b800..1266422 100644
 +    { kind: "daily", key: "2097-01-02", content: { leadItemId: articleId, lead: { title: "冻结头条" }, highlights: [articleId], flashes: [], sections: [{ label: "모델 출시·업데이트", items: [entry] }], metrics: { totalEvents: 1, modelsReleased: 1 } } },
 +    ...(["weekly", "monthly"] as const).map(kind => ({ kind, key: kind === "weekly" ? "2097-W01" : "2097-01", content: { headline: "冻结头条", leadItemId: articleId, storyOrder: [articleId], overview: "保留总述", themes: [{ heading: "모델 출시·업데이트", summary: "旧模型导读", storyRefs: [entry] }], metrics: { totalStories: 1 } } })),
    ];
-   for (const r of contents) await sql`INSERT INTO reports (kind,key,window_start,window_end,content,generated_at,origin)
-     VALUES (${r.kind},${r.key},now(),now(),${sql.json(r.content as never)},now(),'imported')`;
+   for (const r of contents) await sql`INSERT INTO reports (kind,key,window_start,window_end,content,generated_at)
+     VALUES (${r.kind},${r.key},now(),now(),${sql.json(r.content as never)},now())`;
    const [before] = await sql`SELECT selected,seat,score,visible_after,selected_ready_at FROM publications WHERE article_id=${articleId}`;
 -  const change = (actor: string) => overrideFields(articleId, { fields: { category: "ai-products", tags: ["开源/仓库", "DeepSeek"] }, version: 0, reason: "工具不是模型" }, actor);
 +  const change = (actor: string) => overrideFields(articleId, { fields: { category: "ai-products", tags: ["오픈소스/저장소", "DeepSeek"] }, version: 0, reason: "工具不是模型" }, actor);
    await sql.unsafe(`CREATE FUNCTION reject_category_audit() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN
      IF NEW.actor = 'reject-category' THEN RAISE EXCEPTION 'category audit rejected'; END IF; RETURN NEW; END $$`);
    await sql.unsafe("CREATE TRIGGER reject_category_audit BEFORE INSERT ON audit_log FOR EACH ROW EXECUTE FUNCTION reject_category_audit()");
-@@ -62,12 +63,12 @@ test("category corrections revise every standard report atomically without selec
+@@ -62,12 +62,12 @@ test("category corrections revise every standard report atomically without selec
      const c = saved!.content;
      assert.equal(c.leadItemId, articleId);
      if (r.kind === "daily") {
--      assert.deepEqual(c.sections, [{ label: "产品发布/更新", items: [entry] }]);
-+      assert.deepEqual(c.sections, [{ label: "제품 출시·업데이트", items: [entry] }]);
+-      assert.deepEqual(c.sections, [{ key: "ai-products", label: "产品发布/更新", items: [entry] }]);
++      assert.deepEqual(c.sections, [{ key: "ai-products", label: "제품 출시·업데이트", items: [entry] }]);
        assert.equal(c.metrics.modelsReleased, 0);
        assert.deepEqual(c.highlights, [articleId]);
        assert.equal(c.lead.title, "冻结头条");
      } else {
--      assert.deepEqual(c.themes, [{ heading: "产品发布/更新", summary: null, storyRefs: [entry] }]);
-+      assert.deepEqual(c.themes, [{ heading: "제품 출시·업데이트", summary: null, storyRefs: [entry] }]);
+-      assert.deepEqual(c.themes, [{ key: "ai-products", heading: "产品发布/更新", summary: null, storyRefs: [entry] }]);
++      assert.deepEqual(c.themes, [{ key: "ai-products", heading: "제품 출시·업데이트", summary: null, storyRefs: [entry] }]);
        assert.deepEqual(c.storyOrder, [articleId]);
        assert.equal(c.overview, "保留总述");
      }
-@@ -76,6 +77,6 @@ test("category corrections revise every standard report atomically without selec
+@@ -76,7 +76,7 @@ test("category corrections revise every standard report atomically without selec
    assert.equal((await sql`SELECT count(*)::int AS n FROM pgboss.job WHERE name=${QUEUES.digest}`)[0]!.n, digestCount);
    await overrideFields(articleId, { fields: {}, clear: ["category", "tags"], version: 1, reason: "验证撤销纠错" }, "test-category");
    const [restored] = await sql`SELECT content FROM reports WHERE kind='daily' AND key='2097-01-02'`;
@@ -169,11 +154,87 @@ index 101b800..1266422 100644
 +  assert.equal(restored!.content.sections[0].label, "모델 출시·업데이트");
    assert.equal(restored!.content.metrics.modelsReleased, 1);
  });
+ 
+@@ -90,8 +90,8 @@ test("a correction keeps the introduction of the section it moves into", async (
+   const moved = { itemId: articleId, title: "推理工具更新", summary: "工具更新摘要" };
+   const other = (n: number, title: string) => ({ itemId: `${articleId}-${n}`, title, summary: `${title}摘要` });
+   const themes = [
+-    { heading: "模型发布/更新", summary: "本周模型导读", storyRefs: [moved, other(1, "模型甲"), other(2, "模型乙"), other(3, "模型丙")] },
+-    { heading: "产品发布/更新", summary: "本周产品导读", storyRefs: [other(4, "产品甲"), other(5, "产品乙"), other(6, "产品丙")] },
++    { heading: "모델 출시·업데이트", summary: "本周模型导读", storyRefs: [moved, other(1, "模型甲"), other(2, "模型乙"), other(3, "模型丙")] },
++    { heading: "제품 출시·업데이트", summary: "本周产品导读", storyRefs: [other(4, "产品甲"), other(5, "产品乙"), other(6, "产品丙")] },
+   ];
+   await sql`INSERT INTO reports (kind,key,window_start,window_end,content,generated_at)
+     VALUES ('weekly','2097-W02',now(),now(),${sql.json({ headline: "冻结头条", leadItemId: articleId, storyOrder: [articleId], overview: "保留总述", themes, metrics: { totalStories: 7 } } as never)},now())`;
+@@ -99,5 +99,5 @@ test("a correction keeps the introduction of the section it moves into", async (
+   const [saved] = await sql`SELECT content FROM reports WHERE kind='weekly' AND key='2097-W02'`;
+   const intros = Object.fromEntries((saved!.content.themes as Array<{ heading: string; summary: string | null }>).map(g => [g.heading, g.summary]));
+   // The section it left may name it, so its introduction goes; the target's names only what is still there.
+-  assert.deepEqual(intros, { "模型发布/更新": null, "产品发布/更新": "本周产品导读" });
++  assert.deepEqual(intros, { "모델 출시·업데이트": null, "제품 출시·업데이트": "本周产品导读" });
+ });
+diff --git a/tests/content-publication.test.ts b/tests/content-publication.test.ts
+index bc08e00..2e8ee32 100644
+--- a/tests/content-publication.test.ts
++++ b/tests/content-publication.test.ts
+@@ -74,7 +74,7 @@ test("article detail and Markdown preserve a source date without a clock time",
+   const detail = await loadItemDetail(id);
+   assert.equal(detail.kind, "found");
+   assert.equal(detail.item.publishedDay, day);
+-  assert.ok((await exportMarkdown(id))!.body.split("\n").includes(`- 发布时间：${day}`));
++  assert.ok((await exportMarkdown(id))!.body.split("\n").includes(`- 발행 시각: ${day}`));
+ });
+ 
+ test("source tier and event ownership are separate; mentions of an entity do not establish authority", () => {
+diff --git a/tests/daily-highlights.test.ts b/tests/daily-highlights.test.ts
+index 5fed4d6..1baba7a 100644
+--- a/tests/daily-highlights.test.ts
++++ b/tests/daily-highlights.test.ts
+@@ -117,7 +117,7 @@ test("a thin issue fills its highlights with the window's best reports it left o
+   assert.deepEqual(v1.highlights?.map((h) => h.title), ["最值得看的", "刚过门槛的"]);
+   assert.ok(v1.highlights?.[0]?.links.aihot?.endsWith(`/items/${best}`));
+   const agent = (await app.inject(`/api/v1/agent/daily/${day}`)).body;
+-  assert.match(agent, /【今日看点】/);
++  assert.match(agent, /\[오늘의 볼거리\]/);
+   assert.ok(agent.includes("最值得看的") && agent.includes("刚过门槛的"));
+   assert.ok(!agent.includes("第二值得看的"), "a withdrawn report is not handed to Agents");
+ });
+diff --git a/tests/english.test.ts b/tests/english.test.ts
+index 89029cd..ded8c32 100644
+--- a/tests/english.test.ts
++++ b/tests/english.test.ts
+@@ -161,7 +161,7 @@ before(async () => {
+     lead: { title: "今日头条：甲公司发布新模型", leadParagraph: "甲公司的新模型是今天最受关注的发布。" },
+     highlights: [a],
+     // The second entry was frozen before its report was edited: the issue keeps its own words.
+-    sections: [{ key: "ai-models", label: "模型发布/更新", items: [entry(a, `甲公司发布新模型${T}`, "甲公司今天发布了新模型，推理速度提升一倍。"), entry(b, "编辑前的旧标题", "编辑前的旧摘要。")] }],
++    sections: [{ key: "ai-models", label: "모델 출시·업데이트", items: [entry(a, `甲公司发布新模型${T}`, "甲公司今天发布了新模型，推理速度提升一倍。"), entry(b, "编辑前的旧标题", "编辑前的旧摘要。")] }],
+     flashes: [],
+     metrics: { totalEvents: 2 },
+   };
+@@ -459,7 +459,7 @@ test("an English feed lists only what reads in English, links to the English pag
+   const later = (itemId: string, title: string) => ({ itemId, title, summary: "", sourceId: wire, sourceName: `English Wire ${T}`, sourceUrl: "https://example.com/x", firstParty: false, role: "媒体" });
+   await sql`INSERT INTO reports (kind, key, window_start, window_end, content, generated_at) VALUES ('daily', '2099-01-03', now(), now(), ${sql.json({
+     lead, highlights: [], flashes: [], metrics: { totalEvents: 2 },
+-    sections: [{ key: "ai-models", label: "模型发布/更新", items: [later(original, `己公司发布年度报告${T}`), later(zhOriginal, `目录里总被漏掉的条目${T}`)] }],
++    sections: [{ key: "ai-models", label: "모델 출시·업데이트", items: [later(original, `己公司发布年度报告${T}`), later(zhOriginal, `目录里总被漏掉的条目${T}`)] }],
+   } as never)}, now())`;
+   for (const [zh, kind] of [[lead.title, "headline"], [lead.leadParagraph, "text"]]) {
+     await sql`INSERT INTO english_copy (zh_hash, zh, kind, en) VALUES (${copyKey(zh!)}, ${zh!}, ${kind!}, ${english(zh!)})`;
+@@ -634,7 +634,7 @@ test("a historical daily with a renamed section still resolves English labels vi
+     highlights: [item],
+     sections: [
+       { key: "ai-models", label: "历史旧模型栏目", items: [entry] },
+-      { label: "产品发布/更新", items: [entry] },
++      { label: "제품 출시·업데이트", items: [entry] },
+     ],
+     flashes: [],
+     metrics: { totalEvents: 1 },
 diff --git a/tests/extraction-consistency.test.ts b/tests/extraction-consistency.test.ts
-index 7bc84f3..29194be 100644
+index 16807c9..8ff21ae 100644
 --- a/tests/extraction-consistency.test.ts
 +++ b/tests/extraction-consistency.test.ts
-@@ -149,8 +149,8 @@ test("an audited presentation refresh previews and applies only the reviewed lay
+@@ -153,8 +153,8 @@ test("an audited presentation refresh previews and applies only the reviewed lay
    presentationHtml = `<p>${body} The actual model price has changed.</p>`;
    const semantic = await rerun(articleId, "presentation", "preview-wording", "test", { preview: true });
    assert.ok(semantic && "ready" in semantic && !semantic.ready);
@@ -184,24 +245,11 @@ index 7bc84f3..29194be 100644
  });
  
  test("an audited RSS presentation refresh uses the source body without substituting the web-page wording", async () => {
-diff --git a/tests/feedback-email-ban.test.ts b/tests/feedback-email-ban.test.ts
-index d3d13fc..50d3f07 100644
---- a/tests/feedback-email-ban.test.ts
-+++ b/tests/feedback-email-ban.test.ts
-@@ -47,7 +47,7 @@ test("email moderation does not block shared domains, anonymous security reports
-   const accepted = await submitFeedback({ ...base, email: "other-reader@example.com" });
-   assert.ok(accepted.id);
-   assert.ok((await submitFeedback({ ...base, content: base.content + " anonymous" })).id);
--  await assert.rejects(banFeedbackEmail((await submitFeedback({ ...base, content: "no contact" })).id, "reason", "test"), /没有可封禁的邮箱/);
-+  await assert.rejects(banFeedbackEmail((await submitFeedback({ ...base, content: "no contact" })).id, "reason", "test"), /차단할 이메일이 없습니다/);
-   const forged = { ...base, ip: "203.0.113.237", email: "victim@example.com" };
-   for (let i = 0; i < 20; i++) await submitFeedback(forged);
-   await assert.rejects(submitFeedback(forged), e => e instanceof FeedbackRejected && e.status === 429);
 diff --git a/tests/feedback.test.ts b/tests/feedback.test.ts
-index e728c3e..da8fb15 100644
+index 565d608..45f3e3d 100644
 --- a/tests/feedback.test.ts
 +++ b/tests/feedback.test.ts
-@@ -273,7 +273,7 @@ test("the pool lists every idea, however many there are", async () => {
+@@ -363,7 +363,7 @@ test("the pool lists every idea, however many there are", async () => {
  test("an unknown kind, an idea outside a suggestion and a stale version are refused; reclassifying leaves the pool", async () => {
    const { id } = await ask("为什么模型榜上没有千问了", "198.51.100.21");
    await assert.rejects(handle(id, { kind: "praise" }), /unknown kind/);
@@ -210,39 +258,44 @@ index e728c3e..da8fb15 100644
    await assert.rejects(handle(id, { kind: "suggestion", idea: "名".repeat(41) }), /40/);
    const stale = new Date((await listFeedback({ id })).rows[0]!.updated_at).toISOString();
    await handle(id, { kind: "suggestion", idea: `千问上榜 ${T}` });
+@@ -568,7 +568,7 @@ test("email moderation does not block shared domains, anonymous security reports
+   const accepted = await submitFeedback({ ...base, email: "other-reader@example.com" });
+   assert.ok(accepted.id);
+   assert.ok((await submitFeedback({ ...base, content: base.content + " anonymous" })).id);
+-  await assert.rejects(banFeedbackEmail((await submitFeedback({ ...base, content: "no contact" })).id, "reason", "test"), /没有可封禁的邮箱/);
++  await assert.rejects(banFeedbackEmail((await submitFeedback({ ...base, content: "no contact" })).id, "reason", "test"), /차단할 이메일이 없습니다/);
+   const forged = { ...base, ip: "203.0.113.237", email: "victim@example.com" };
+   for (let i = 0; i < 20; i++) await submitFeedback(forged);
+   await assert.rejects(submitFeedback(forged), e => e instanceof FeedbackRejected && e.status === 429);
 diff --git a/tests/jina-listing.test.ts b/tests/jina-listing.test.ts
-index b6d766a..11cfc74 100644
+index b6d766a..79858ef 100644
 --- a/tests/jina-listing.test.ts
 +++ b/tests/jina-listing.test.ts
-@@ -100,7 +100,8 @@ test("a listing parsed with selectors is read from Jina as rendered HTML, dates
+@@ -100,7 +100,7 @@ test("a listing parsed with selectors is read from Jina as rendered HTML, dates
    assert.equal(run.status, "ok", run.error ?? "");
    const [post] = await sql<{ title: string; published_at: Date; publication_time: string }[]>`SELECT title, published_at, publication_time FROM articles WHERE source_id = ${id}`;
    assert.equal(post?.title, `Rendered ${T}`);
 -  assert.equal(post?.published_at.toISOString(), "2026-09-22T16:00:00.000Z");
-+  // HotBrief ko: a source without its own offset reads dates at midnight in Asia/Seoul (+09:00).
 +  assert.equal(post?.published_at.toISOString(), "2026-09-22T15:00:00.000Z");
    assert.equal(post?.publication_time, "2026-09-23");
  });
  
-@@ -116,7 +117,8 @@ test("a JSON listing embedded in a page is read from Jina as rendered HTML", asy
+@@ -116,7 +116,7 @@ test("a JSON listing embedded in a page is read from Jina as rendered HTML", asy
    const [post] = await sql<{ title: string; url: string; published_at: Date; publication_time: string }[]>`SELECT title, url, published_at, publication_time FROM articles WHERE source_id = ${id}`;
    assert.equal(post?.title, `Embedded ${T}`);
    assert.equal(post?.url, `https://example.org/articles/embedded-${T}`);
 -  assert.equal(post?.published_at.toISOString(), "2026-09-23T16:00:00.000Z");
-+  // HotBrief ko: midnight in Asia/Seoul (+09:00), the default source offset.
 +  assert.equal(post?.published_at.toISOString(), "2026-09-23T15:00:00.000Z");
    assert.equal(post?.publication_time, "2026-09-24");
    assert.equal((await sql`SELECT 1 FROM receipts WHERE subject = ${`source:${id}`} AND service = 'jina'`).length, 1);
  });
 diff --git a/tests/listings.test.ts b/tests/listings.test.ts
-index df9130b..d761ebd 100644
+index df9130b..1bb368b 100644
 --- a/tests/listings.test.ts
 +++ b/tests/listings.test.ts
-@@ -110,11 +110,12 @@ test("a changelog's date headings date its updates and are no articles themselve
-     SELECT url, title, published_at FROM articles WHERE source_id = ${CHANGELOG_SOURCE} ORDER BY published_at DESC, url`;
+@@ -111,10 +111,10 @@ test("a changelog's date headings date its updates and are no articles themselve
    assert.deepEqual(
      rows.map((r) => [decodeURIComponent(r.url.replace(/^.*#/, "#")), r.title.replace(` ${T}`, ""), r.published_at?.toISOString()]),
-+    // HotBrief ko: a date heading is midnight in Asia/Seoul (+09:00), the default source offset.
      [
 -      ["#deepseek-v41-flash-发布", "DeepSeek-V4.1-Flash 发布", "2026-09-09T16:00:00.000Z"],
 -      ["#deepseek-v32", "DeepSeek-V3.2", "2025-11-30T16:00:00.000Z"],
@@ -255,40 +308,139 @@ index df9130b..d761ebd 100644
      ],
    );
  });
-diff --git a/tests/page-metadata.standalone.test.ts b/tests/page-metadata.standalone.test.ts
-index 882b86c..4f05a50 100644
---- a/tests/page-metadata.standalone.test.ts
-+++ b/tests/page-metadata.standalone.test.ts
-@@ -82,16 +82,17 @@ test("ordinary feed pages remain indexable and normalize ignored parameters", as
-     const $ = await page(requested!);
-     assert.equal($("meta[name=robots]").attr("content"), undefined);
-     assert.equal($("link[rel=canonical]").attr("href"), `${web.origin}${canonical}`);
--    if (canonical?.includes("page=2")) assert.match($("title").text(), /第 2 页/);
-+    if (canonical?.includes("page=2")) assert.match($("title").text(), /2쪽/);
-   }
+diff --git a/tests/mentions.test.ts b/tests/mentions.test.ts
+index acc4a2a..ed4dff9 100644
+--- a/tests/mentions.test.ts
++++ b/tests/mentions.test.ts
+@@ -56,15 +56,16 @@ test("an article page is sent the pages its summary names: the module's and the
+   ]);
  });
  
- // Chinese readers search issues by the date as they write it ("10月4日 AI 新闻"), not by the key.
++// HotBrief ko: the company names are written as the Korean industry pack knows them (구글, 엔비디아).
+ test("an event page is sent the pages its overview names", async () => {
+   installModules(models);
+-  const id = await article("谷歌发布 Dots 2 对手", "谷歌发布 Dots 2 的对手。");
+-  const [s] = await sql<{ id: number }[]>`INSERT INTO stories (public_id, title, first_report_at, latest_at) VALUES (${randomUUID()}, '谷歌发布新模型', ${at}, ${at}) RETURNING id`;
+-  const [f] = await sql<{ id: number }[]>`INSERT INTO facts (public_id, story_id, title, subject, action, object) VALUES (${`f-${randomUUID()}`}, ${s!.id}, '谷歌发布新模型', '谷歌', '发布', '新模型') RETURNING id`;
++  const id = await article("구글, Dots 2 경쟁 모델 공개", "구글이 Dots 2의 경쟁 모델을 공개했다.");
++  const [s] = await sql<{ id: number }[]>`INSERT INTO stories (public_id, title, first_report_at, latest_at) VALUES (${randomUUID()}, '구글 새 모델 공개', ${at}, ${at}) RETURNING id`;
++  const [f] = await sql<{ id: number }[]>`INSERT INTO facts (public_id, story_id, title, subject, action, object) VALUES (${`f-${randomUUID()}`}, ${s!.id}, '구글 새 모델 공개', '구글', '공개', '새 모델') RETURNING id`;
+   await sql`INSERT INTO fact_articles (fact_id, article_id, role, evidence) VALUES (${f!.id}, ${id}, 'report', 'fixture')`;
+   await sql`UPDATE publications SET story_id = ${s!.id}, fact_id = ${f!.id} WHERE article_id = ${id}`;
+   const story = (await loadStoryDetail(Number(s!.id), new Date(+at + 3600_000)))!;
+-  assert.equal(story.excerpt?.text, "谷歌发布 Dots 2 的对手。");
++  assert.equal(story.excerpt?.text, "구글이 Dots 2의 경쟁 모델을 공개했다.");
+   assert.deepEqual(hrefs(story.mentions), ["/topics/google", "/models/dots-2"]);
+ });
+ 
+@@ -74,7 +75,7 @@ test("a report is sent the pages its lead and summaries name", async () => {
+   const key = "2096-02-01";
+   await sql`INSERT INTO reports (kind, key, window_start, window_end, content, generated_at)
+     VALUES ('daily', ${key}, ${at}, ${at}, ${sql.json({
+-      lead: { title: "英伟达发布新卡", leadParagraph: "英伟达发布新卡。" },
++      lead: { title: "엔비디아 새 그래픽카드 공개", leadParagraph: "엔비디아가 새 그래픽카드를 공개했다." },
+       sections: [{ label: "模型", items: [{ itemId: id, title: "Dots 2 发布", summary: "Dots 2 上线。", sourceUrl: "https://example.com", sourceName: "Mention source" }] }],
+     } as never)}, ${at})`;
+   const report = (await loadReport("daily", key))!;
+diff --git a/tests/page-links.standalone.test.ts b/tests/page-links.standalone.test.ts
+index 6f1e05c..ef42875 100644
+--- a/tests/page-links.standalone.test.ts
++++ b/tests/page-links.standalone.test.ts
+@@ -76,21 +76,21 @@ function railOf($: cheerio.CheerioAPI, heading: string): string[] {
+ }
+ 
+ test("an article a daily carries links to that issue, in the rail and first among the phone chips", async () => {
+-  const daily = withSubject("日报");
+-  for (const [id, name] of [["links-lead", `11月7日 ${daily} · 头条`], ["links-entry", `11月7日 ${daily}`]] as const) {
++  const daily = withSubject("일간 브리핑");
++  for (const [id, name] of [["links-lead", `11월 7일 ${daily} · 톱`], ["links-entry", `11월 7일 ${daily}`]] as const) {
+     const $ = await page(`/items/${id}`);
+     const links = $("a[href='/daily/2026-11-07']");
+     // On phones it heads the row of topic and tag chips at the end of the text; wide screens have it in the rail.
+-    assert.deepEqual(links.toArray().map((el) => $(el).text()), [`收录于 ${name}`, name], id);
++    assert.deepEqual(links.toArray().map((el) => $(el).text()), [`수록된 곳 ${name}`, name], id);
+     const chip = links.eq(0);
+     assert.ok(chip.closest("article").length && chip.is(chip.parent().children().first()), id);
+-    assert.equal(links.eq(1).closest("section").find("h2").text(), "收录于");
++    assert.equal(links.eq(1).closest("section").find("h2").text(), "수록된 곳");
+   }
+   // Between the reason and the topics.
+-  assert.deepEqual(railOf(await page("/items/links-lead"), "收录于"), [ITEM_COPY.reasonLabel, "收录于", "主题"]);
++  assert.deepEqual(railOf(await page("/items/links-lead"), "수록된 곳"), [ITEM_COPY.reasonLabel, "수록된 곳", "주제"]);
+   const $ = await page("/items/links-none");
+   assert.equal($("a[href^='/daily/2']").length, 0);
+-  assert.equal($("h2").filter((_, el) => $(el).text() === "收录于").length, 0);
++  assert.equal($("h2").filter((_, el) => $(el).text() === "수록된 곳").length, 0);
+ });
+ 
+ test("a tag that is a topic's own leads to the topic page, and not beside that topic's chip", async () => {
+@@ -126,13 +126,13 @@ test("an article in an indexable event visibly links to the event page even with
+ 
+ test("an event page says when it was first reported, by the Beijing day and its year when not this one", async () => {
+   const day = beijingDate(recent);
+-  for (const [id, date, at] of [["links-this-year", `${Number(day.slice(5, 7))}月${Number(day.slice(8, 10))}日`, recent], ["links-last-year", "2025年12月31日", "2025-12-30T17:00:00.000Z"]] as const) {
++  for (const [id, date, at] of [["links-this-year", `${Number(day.slice(5, 7))}월 ${Number(day.slice(8, 10))}일`, recent], ["links-last-year", "2025년 12월 31일", "2025-12-30T17:00:00.000Z"]] as const) {
+     const header = (await page(`/story/${id}`))("h1").closest("header");
+     const line = header.text();
+-    assert.ok(line.includes(`${date}首报`), `${id}: ${line}`);
+-    assert.ok(line.indexOf("个报道来源") < line.indexOf("首报") && line.indexOf("首报") < line.indexOf("更新"), line);
++    assert.ok(line.includes(`${date}에 첫 보도`), `${id}: ${line}`);
++    assert.ok(line.indexOf("개 출처") < line.indexOf("첫 보도") && line.indexOf("첫 보도") < line.indexOf("업데이트"), line);
+     assert.equal(header.find("time").attr("datetime"), at);
+   }
+   const undated = await page("/story/links-undated");
+-  assert.ok(!undated("h1").closest("header").text().includes("首报"));
++  assert.ok(!undated("h1").closest("header").text().includes("첫 보도"));
+ });
+diff --git a/tests/page-metadata.standalone.test.ts b/tests/page-metadata.standalone.test.ts
+index 1241464..a82223a 100644
+--- a/tests/page-metadata.standalone.test.ts
++++ b/tests/page-metadata.standalone.test.ts
+@@ -149,7 +149,7 @@ test("全部动态's later pages leave search to its first page and keep their l
+   const $ = await page("/all?channel=all&tab=relevance&anchorAt=old&page=2&utm_source=fixture");
+   assert.equal($("meta[name=robots]").attr("content"), "noindex, follow");
+   assert.equal($("link[rel=canonical]").attr("href"), `${web.origin}/all?page=2`);
+-  assert.match($("title").text(), new RegExp(`^${SEO_TITLES.all} · 第 2 页`), "the title still names what the list is");
++  assert.match($("title").text(), new RegExp(`^${SEO_TITLES.all} · 2페이지`), "the title still names what the list is");
+   assert.ok($("main").text().includes(item.title), "the page itself is unchanged");
+ });
+ 
+@@ -174,14 +174,14 @@ test("an event page stands in search once covered by at least two distinct sourc
+   assert.equal(several("meta[name=googlebot]").length, 0);
+ });
+ 
+-// Chinese readers search issues by the date as they write it ("10月4日 AI 新闻"), not by the key.
 -for (const [kind, label, date] of [["daily", "日报", "10月4日"], ["weekly", "周报", "9月28日—10月4日"], ["monthly", "月报", "2026年10月"]] as const) {
-+// HotBrief ko: Korean report names, dates ("10월 4일") and title punctuation (" | ", ": ").
++// Readers search issues by the date as they write it (HotBrief ko: "10월 4일 AI 소식"), not by the key.
 +for (const [kind, label, date] of [["daily", "일간 브리핑", "10월 4일"], ["weekly", "주간 브리핑", "9월 28일—10월 4일"], ["monthly", "월간 브리핑", "2026년 10월"]] as const) {
    test(`${kind} issue metadata describes its visible lead and the permanent entry names the latest issue's date`, async () => {
      const r = report(kind);
      const $ = await page(`/${kind}/${r.key}`);
 -    const title = `${withSubject(label)}｜${date}：${r.lead!.title}`;
 +    const title = `${withSubject(label)} | ${date}: ${r.lead!.title}`;
+     // A daily is described by its own headlines; its lead's paragraph is that article's own description.
+-    const description = kind === "daily" ? `${date} ${withSubject("新闻")}：${r.lead!.title}；${item.title}。` : `${date} ${withSubject("资讯")}：${r.lead!.leadParagraph}`;
++    const description = kind === "daily" ? `${date} ${withSubject("소식")}: ${r.lead!.title}; ${item.title}.` : `${date} ${withSubject("소식")}: ${r.lead!.leadParagraph}`;
+     assert.equal($("meta[name=description]").attr("content"), description);
      assert.equal($("title").text(), `${title} · ${SITE.name}`);
      assert.equal($("meta[property='og:title']").attr("content"), title);
-     assert.ok($("main").text().includes(r.lead!.title));
-@@ -106,10 +107,11 @@ for (const [kind, label, date] of [["daily", "日报", "10月4日"], ["weekly",
- }
+@@ -201,7 +201,7 @@ for (const [kind, label, date] of [["daily", "日报", "10月4日"], ["weekly",
+ 
+ test("a daily without a lead is not headed by a report its highlights were only filled with", async () => {
+   const $ = await page(`/daily/${leadless().key}`);
+-  const title = `${withSubject("日报")}｜10月5日`;
++  const title = `${withSubject("일간 브리핑")} | 10월 5일`;
+   assert.equal($("title").text(), `${title} · ${SITE.name}`);
+   assert.equal(structured($).find((entry) => entry["@type"] === "NewsArticle")!.headline, title);
+ });
+@@ -214,10 +214,10 @@ test("the latest issue is one page however its address is written", async () =>
+ });
  
  test("an issue's date reads as Chinese readers write it, across months and years", () => {
 -  assert.equal(reportDateLabel("daily", "2026-10-17"), "10月17日");
 -  assert.equal(reportDateLabel("weekly", "2026-W42"), "10月12日—18日");
 -  assert.equal(reportDateLabel("weekly", "2026-W53"), "12月28日—1月3日");
 -  assert.equal(reportDateLabel("monthly", "2026-01"), "2026年1月");
-+  // HotBrief ko: dates as Korean readers write them.
 +  assert.equal(reportDateLabel("daily", "2026-10-17"), "10월 17일");
 +  assert.equal(reportDateLabel("weekly", "2026-W42"), "10월 12일—18일");
 +  assert.equal(reportDateLabel("weekly", "2026-W53"), "12월 28일—1월 3일");
@@ -296,8 +448,30 @@ index 882b86c..4f05a50 100644
  });
  
  test("a report without an edited lead uses only a still-public visible highlight", () => {
+diff --git a/tests/publication-caches.standalone.test.ts b/tests/publication-caches.standalone.test.ts
+index ee0c218..1ce6d51 100644
+--- a/tests/publication-caches.standalone.test.ts
++++ b/tests/publication-caches.standalone.test.ts
+@@ -168,14 +168,14 @@ test("the listener epoch counts transitions, including a disconnect and reconnec
+ test("topic matching follows the SQL membership cases and directory order", () => {
+   const topics = ["agent", "meta", "anthropic"].map(slug => findTopic(slug)!);
+   const cases: Array<[string, string | null, string[], string[]]> = [
+-    ["", null, ["Agent"], ["agent"]],
+-    ["Anthropic Agent", null, [], []],
++    ["", null, ["에이전트"], ["agent"]],
++    ["Anthropic 에이전트", null, [], []],
+     ["", null, ["entity:anthropic"], ["anthropic"]],
+     ["Unrelated", null, ["entity:anthropic", "entity:openai"], []],
+     ["Unrelated", "ANTHROPIC launches a model", ["entity:anthropic", "entity:openai"], ["anthropic"]],
+     ["Metadata", null, ["entity:meta", "entity:openai"], []],
+     ["发布Meta的新模型", null, ["entity:meta", "entity:openai"], ["meta"]],
+-    ["Future", null, ["Agent", "entity:anthropic"], ["anthropic", "agent"]],
++    ["Future", null, ["에이전트", "entity:anthropic"], ["anthropic", "agent"]],
+   ];
+   for (const [title, originalTitle, tags, expected] of cases) {
+     assert.deepEqual(matchTopicSlugs({ title, originalTitle, tags }, topics), expected);
 diff --git a/tests/publication-date-correction.test.ts b/tests/publication-date-correction.test.ts
-index ca0b918..65f7fb6 100644
+index 00405ed..61d2cf5 100644
 --- a/tests/publication-date-correction.test.ts
 +++ b/tests/publication-date-correction.test.ts
 @@ -87,22 +87,22 @@ test('the request is idempotent and a reused request identity cannot approve a d
@@ -368,6 +542,19 @@ index ca0b918..65f7fb6 100644
  });
  
  // A judgement that finished without grouping (blocked, or relevance unknown) is not active processing.
+diff --git a/tests/publication-notify-cache.test.ts b/tests/publication-notify-cache.test.ts
+index 569ac7f..e8c5ae7 100644
+--- a/tests/publication-notify-cache.test.ts
++++ b/tests/publication-notify-cache.test.ts
+@@ -137,7 +137,7 @@ test("a translation lookup spanning a reconnect cannot cache its miss", async t
+ test("topic pages and the directory recheck offline seats and reuse connected seats until notified", async t => {
+   useConnectedCache(t);
+   const id = "topic-report";
+-  await article(id, ["Agent"]);
++  await article(id, ["에이전트"]);
+   const read = async () => {
+     const [page, directory] = await Promise.all([loadTopicPage("agent", 1), listTopicSummaries()]);
+     const topic = directory.topics.find(t => t.slug === "agent");
 diff --git a/tests/publication-time.test.ts b/tests/publication-time.test.ts
 index 4278a90..5356aa4 100644
 --- a/tests/publication-time.test.ts
@@ -386,20 +573,20 @@ index 4278a90..5356aa4 100644
  
  test("RSS gives no pubDate for an item without a known publication time", async () => {
 diff --git a/tests/report-outlets.test.ts b/tests/report-outlets.test.ts
-index f7700fd..a568739 100644
+index 3f8a74a..f38c572 100644
 --- a/tests/report-outlets.test.ts
 +++ b/tests/report-outlets.test.ts
-@@ -122,7 +122,7 @@ test('a daily citation without a frozen summary, and a flash with an earlier fro
+@@ -136,7 +136,7 @@ test('a daily citation without a frozen summary, and a flash with an earlier fro
  test('discovery counts exactly the publicly indexed topics it lists', () => {
    const text = llmsTxt({ hasDailies: false, hasWeekly: false, hasMonthly: false, topics: [{ slug: 'sample', name: 'Example', definition: 'Example topic' }], tools: [],
-     modules: { api: [], pace: [], pages: [], topics: [], access: [], usage: [], guideClients: [], ways: [] } });
+     modules: { api: [], pace: [], pages: [], topics: [], access: [], guideClients: [], ways: [] } });
 -  assert.match(text, /（1 个主题，下一节逐个列出）/);
 +  assert.match(text, /\(주제 1개, 다음 절에 하나씩 나열\)/);
  });
  
  // A saved overview/section introduction can still repeat the withdrawn citation after the list and
 diff --git a/tests/selected-card.test.ts b/tests/selected-card.test.ts
-index 0ea8b50..fbc7168 100644
+index 0864742..84e26ec 100644
 --- a/tests/selected-card.test.ts
 +++ b/tests/selected-card.test.ts
 @@ -52,10 +52,10 @@ test("the title is larger than the summary, followed by the source and Beijing d
@@ -416,14 +603,10 @@ index 0ea8b50..fbc7168 100644
    assert.doesNotMatch(JSON.stringify(card), /来源：/);
  });
 diff --git a/tests/source-dates.standalone.test.ts b/tests/source-dates.standalone.test.ts
-index b810ea5..28c25e7 100644
+index 4cdaa39..0b4d3b7 100644
 --- a/tests/source-dates.standalone.test.ts
 +++ b/tests/source-dates.standalone.test.ts
-@@ -7,21 +7,22 @@ import { describeReport } from "@aihot/backend/events/relate";
- import { readable } from "@aihot/backend/content/extract";
- import { parseLooseDate, readPublicationDate, readRelativeDate, describePublicationTime } from "@aihot/backend/sources/dates";
- 
-+// HotBrief ko: a source without its own offset is read in the site clock, Asia/Seoul (+09:00), not +08:00.
+@@ -10,18 +10,18 @@ import { parseLooseDate, readPublicationDate, readRelativeDate, describePublicat
  const iso = (v: string, offset?: string) => parseLooseDate(v, offset)?.toISOString() ?? null;
  
  test("a date and time without a zone is in the source's offset, not the server's", () => {
@@ -450,7 +633,7 @@ index b810ea5..28c25e7 100644
    assert.equal(iso("September 26th, 2026", "+00:00"), "2026-09-26T00:00:00.000Z");
  });
  
-@@ -38,19 +39,19 @@ test("no date at all is null", () => {
+@@ -38,51 +38,51 @@ test("no date at all is null", () => {
  });
  
  test('"at" between the date and the time joins them like a space', () => {
@@ -468,6 +651,51 @@ index b810ea5..28c25e7 100644
 +  assert.deepEqual(readPublicationDate("2026-09-26 at 10:30").publicationTime, "2026-09-26T01:30:00.000Z");
  });
  
+ test("a Japanese time written with 時 and 分 keeps its clock", () => {
+   // ITmedia's news list prints "2026年11月25日 15時12分" (https://www.itmedia.co.jp/news/).
+-  assert.equal(iso("2026年11月25日 15時12分"), "2026-11-25T07:12:00.000Z");
++  assert.equal(iso("2026年11月25日 15時12分"), "2026-11-25T06:12:00.000Z");
+   assert.equal(iso("2026年11月25日 15時12分", "+09:00"), "2026-11-25T06:12:00.000Z");
+-  assert.equal(iso("2026年11月25日 15時12分30秒"), "2026-11-25T07:12:30.000Z");
+-  assert.equal(iso("2026年11月25日 午後3時12分"), "2026-11-25T07:12:00.000Z");
+-  assert.equal(iso("2026年11月25日 午前3時12分"), "2026-11-24T19:12:00.000Z");
+-  assert.equal(readPublicationDate("2026年11月25日 15時12分").publicationTime, "2026-11-25T07:12:00.000Z");
++  assert.equal(iso("2026年11月25日 15時12分30秒"), "2026-11-25T06:12:30.000Z");
++  assert.equal(iso("2026年11月25日 午後3時12分"), "2026-11-25T06:12:00.000Z");
++  assert.equal(iso("2026年11月25日 午前3時12分"), "2026-11-24T18:12:00.000Z");
++  assert.equal(readPublicationDate("2026年11月25日 15時12分").publicationTime, "2026-11-25T06:12:00.000Z");
+   // A weekday between the day and the clock ("2026年11月27日（金）16時47分") is a clock these rules do
+   // not reach, so the date keeps only its calendar day instead of claiming that midnight.
+   assert.deepEqual(readPublicationDate("2026年11月27日（金）16時47分"), {
+-    publishedAt: new Date("2026-11-26T16:00:00.000Z"),
++    publishedAt: new Date("2026-11-26T15:00:00.000Z"),
+     publicationTime: "2026-11-27",
+   });
+   // An AM/PM there is no reason to drop the day either.
+   assert.deepEqual(readPublicationDate("2026年11月27日（金）午後4時47分"), {
+-    publishedAt: new Date("2026-11-26T16:00:00.000Z"),
++    publishedAt: new Date("2026-11-26T15:00:00.000Z"),
+     publicationTime: "2026-11-27",
+   });
+   // The space between the day and the hour is kept, and one-digit minutes and seconds still read.
+-  assert.equal(iso("2026/11/2 9時47分"), "2026-11-02T01:47:00.000Z");
+-  assert.equal(iso("2026年11月27日 9時7分"), "2026-11-27T01:07:00.000Z");
+-  assert.equal(iso("2026年11月27日 午後4時47分7秒"), "2026-11-27T08:47:07.000Z");
++  assert.equal(iso("2026/11/2 9時47分"), "2026-11-02T00:47:00.000Z");
++  assert.equal(iso("2026年11月27日 9時7分"), "2026-11-27T00:07:00.000Z");
++  assert.equal(iso("2026年11月27日 午後4時47分7秒"), "2026-11-27T07:47:07.000Z");
+   // The AM/PM of a later time is no part of the clock read.
+-  assert.equal(iso("2026年11月27日 4:47（更新：午後5時30分）"), "2026-11-26T20:47:00.000Z");
++  assert.equal(iso("2026年11月27日 4:47（更新：午後5時30分）"), "2026-11-26T19:47:00.000Z");
+   // 午前/午後 right after a numeric day keeps the day apart from the hour.
+-  assert.equal(iso("2026/11/2午前9時47分"), "2026-11-02T01:47:00.000Z");
+-  assert.equal(iso("2026/11/3午後4時47分"), "2026-11-03T08:47:00.000Z");
++  assert.equal(iso("2026/11/2午前9時47分"), "2026-11-02T00:47:00.000Z");
++  assert.equal(iso("2026/11/3午後4時47分"), "2026-11-03T07:47:00.000Z");
+   // A clock inside parentheses goes unread, so the date stays a calendar day.
+   assert.equal(readPublicationDate("Nov 27, 2026 (午後4時47分)").publicationTime, "2026-11-27");
+ });
+ 
  test("an abbreviated month may end with a period", () => {
 -  assert.equal(iso("Sept. 26, 2026"), "2026-09-25T16:00:00.000Z");
 -  assert.equal(iso("Published Sept. 26, 2026"), "2026-09-25T16:00:00.000Z");
@@ -478,7 +706,7 @@ index b810ea5..28c25e7 100644
    assert.equal(iso("Sept. 26, 2026, 10:30 AM EDT"), "2026-09-26T14:30:00.000Z");
    assert.equal(iso("Feb. 30, 2026"), null);
  });
-@@ -64,8 +65,8 @@ test("English wall-clock dates are not shifted by the host's daylight-saving gap
+@@ -96,8 +96,8 @@ test("English wall-clock dates are not shifted by the host's daylight-saving gap
        assert.equal(iso("8 March 2026 02:30:45", "+08:00"), "2026-03-07T18:30:45.000Z", tz);
        assert.equal(iso("March 29th, 2026 02:30", "+00:00"), "2026-03-29T02:30:00.000Z", tz);
        assert.equal(iso("29 Mar 2026 02:30", "-07:00"), "2026-03-29T09:30:00.000Z", tz);
@@ -489,7 +717,7 @@ index b810ea5..28c25e7 100644
        assert.equal(iso("Feb 30, 2026 02:30", "+00:00"), null, tz);
        assert.equal(iso("Mar 8, 2026 25:30", "+00:00"), null, tz);
      }
-@@ -96,8 +97,8 @@ test("English times with explicit zones retain their zone on every host", () =>
+@@ -128,8 +128,8 @@ test("English times with explicit zones retain their zone on every host", () =>
  });
  
  test("CST, which Chinese pages print for China time, is read in the source's offset", () => {
@@ -500,7 +728,7 @@ index b810ea5..28c25e7 100644
    assert.equal(iso("2026-09-26 10:00 CST", "-06:00"), "2026-09-26T16:00:00.000Z");
  });
  
-@@ -110,7 +111,7 @@ test("an article page's publication time without a zone is the same moment acros
+@@ -142,7 +142,7 @@ test("an article page's publication time without a zone is the same moment acros
    };
    try {
      for (const tz of ["UTC", "Asia/Shanghai"]) {
@@ -509,7 +737,7 @@ index b810ea5..28c25e7 100644
        assert.equal(read(tz, "2026-09-26T10:00:00", "+00:00"), "2026-09-26T10:00:00.000Z", tz);
        assert.equal(read(tz, "2026-09-26T10:00:00+09:00", "+00:00"), "2026-09-26T01:00:00.000Z", tz);
      }
-@@ -148,7 +149,7 @@ test('all date-only formats retain the source calendar day and use its offset',
+@@ -180,7 +180,7 @@ test('all date-only formats retain the source calendar day and use its offset',
  test('real midnight keeps its precision; date-only and missing source precision never invent it', () => {
    assert.deepEqual(readPublicationDate('2026-10-13T00:00:00-07:00'), { publishedAt: new Date('2026-10-13T07:00:00Z'), publicationTime: '2026-10-13T07:00:00.000Z' });
    assert.equal(describePublicationTime(new Date('2026-10-13T07:00:00Z'), '2026-10-13'), '2026-10-13（原文仅有日期，时刻未知）');
@@ -518,7 +746,7 @@ index b810ea5..28c25e7 100644
    assert.equal(describePublicationTime(null, null), '未知');
  });
  
-@@ -156,7 +157,7 @@ test('grouping distinguishes a publication day from an exact instant', () => {
+@@ -188,7 +188,7 @@ test('grouping distinguishes a publication day from an exact instant', () => {
    const report = { title: 'Release', source: 'Official', firstParty: true, at: new Date('2026-10-13T07:00:00Z'), publicationTime: '2026-10-13', summary: null };
    const text = describeReport(report, '报道');
    assert.match(text, /发布时间：2026-10-13（原文仅有日期，时刻未知）/);
@@ -526,18 +754,17 @@ index b810ea5..28c25e7 100644
 +  assert.doesNotMatch(text, /16:00/);
  });
  
- test("legacy JSON and RSS formats keep their source date and zone", () => {
+ // Evidence past the first 6,000 characters of a long body reaches grouping, for the new report and the selected reading alike.
 diff --git a/tests/sources.standalone.test.ts b/tests/sources.standalone.test.ts
-index 2924619..01a71b6 100644
+index 59abe63..3f3d91c 100644
 --- a/tests/sources.standalone.test.ts
 +++ b/tests/sources.standalone.test.ts
-@@ -239,10 +239,11 @@ test("noise words match whatever their case", () => {
+@@ -484,10 +484,10 @@ test("noise words match whatever their case", () => {
  test("a time without a zone is read in the source's offset, in JSON lists and in detail page metadata", async () => {
    const list = async (extra: Record<string, unknown> = {}) => (await fetchJsonList({ id: "test-json", config: { url: `${site}/zoneless.json`, itemsPath: "result", titlePaths: ["title"], urlTemplate: "https://example.org/p/{id}", publishedAtPath: "publishDate", ...extra } } as never))
      .map((c) => c.publishedAt?.toISOString());
 -  assert.deepEqual(await list(), ["2026-09-30T09:43:58.000Z", "2026-09-30T17:43:58.000Z", "2026-09-30T22:43:58.000Z"], "+08:00 by default, as list pages; a time with its zone keeps it");
-+  // HotBrief ko: the default source offset is Asia/Seoul (+09:00), not +08:00.
-+  assert.deepEqual(await list(), ["2026-09-30T08:43:58.000Z", "2026-09-30T17:43:58.000Z", "2026-09-30T22:43:58.000Z"], "+09:00 by default, as list pages; a time with its zone keeps it");
++  assert.deepEqual(await list(), ["2026-09-30T08:43:58.000Z", "2026-09-30T17:43:58.000Z", "2026-09-30T22:43:58.000Z"], "+09:00 by default (HotBrief ko), as list pages; a time with its zone keeps it");
    assert.deepEqual(await list({ publishedAtUtcOffset: "+00:00" }), ["2026-09-30T17:43:58.000Z", "2026-09-30T17:43:58.000Z", "2026-09-30T22:43:58.000Z"]);
    const detail = async (offset?: string) => (await fetchDetail(`${site}/zoneless-post`, { id: "test-feed", config: { detail: { maxFetches: 20, publishedAtUtcOffset: offset } } } as never, { date: true, title: false, summary: false, body: false })).publishedAt?.toISOString();
 -  assert.deepEqual([await detail(), await detail("+00:00")], ["2026-09-30T09:43:58.000Z", "2026-09-30T17:43:58.000Z"]);
@@ -545,12 +772,11 @@ index 2924619..01a71b6 100644
  });
  
  test("posts embedded in a flight payload keep their own arrays and brackets inside strings", async () => {
-@@ -252,9 +253,10 @@ test("posts embedded in a flight payload keep their own arrays and brackets insi
+@@ -506,9 +506,9 @@ test("reads posts from the named JSON array script without picking another array
  
  test("dates in yyyymmdd and in JSON-LD are read", async () => {
    const days = await fetchJsonList({ id: "test-json", config: { url: `${site}/days.json`, itemsPath: "data.list", titlePaths: ["ttl"], urlTemplate: "https://example.org/blog/view?seq={seq}", publishedAtPath: "day", publishedAtUnit: "yyyymmdd" } } as never);
 -  assert.deepEqual(days.map((c) => c.publishedAt?.toISOString() ?? null), ["2026-09-21T16:00:00.000Z", null], "calendar days use the source offset; February 30 is no date");
-+  // HotBrief ko: calendar days are midnight in Asia/Seoul (+09:00), the default source offset.
 +  assert.deepEqual(days.map((c) => c.publishedAt?.toISOString() ?? null), ["2026-09-21T15:00:00.000Z", null], "calendar days use the source offset; February 30 is no date");
    const got = await fetchDetail(`${site}/ld-post`, { id: "test-feed", config: { detail: { maxFetches: 20 } } } as never, { date: true, title: false, summary: false, body: false });
 -  assert.equal(got.publishedAt?.toISOString(), "2026-09-23T16:00:00.000Z");
@@ -559,10 +785,10 @@ index 2924619..01a71b6 100644
  });
  
 diff --git a/tests/text.standalone.test.ts b/tests/text.standalone.test.ts
-index ef23d89..e134f73 100644
+index 5d8cb89..77b87d8 100644
 --- a/tests/text.standalone.test.ts
 +++ b/tests/text.standalone.test.ts
-@@ -51,15 +51,24 @@ test("stripTags decodes character references, also when a feed escaped them twic
+@@ -75,41 +75,52 @@ test("stripTags decodes character references, also when a feed escaped them twic
  });
  
  test("writing and public reading agree about Chinese, including Japanese with kanji", () => {
@@ -593,21 +819,61 @@ index ef23d89..e134f73 100644
 +  assert.equal(isChineseBody({ language: "ko-KR", body_text: "API" }), true);
 +  assert.equal(isChineseBody({ language: "en", body_text: "An English article quoting 인공지능." }), false);
  });
+ 
+ // Issue #478: an English body that merely links to 「简体中文」 was read as Chinese, so its translation was
+-// skipped and no exit showed one. Long texts need a real share of Han; short strings keep the presence test.
++// skipped and no exit showed one. Long texts need a real share of the reader's script (HotBrief ko: Hangul);
++// short strings keep the presence test.
+ test("a few Han characters in a long English body do not make it Chinese", () => {
+   const english = "Let AI use your phone, fully offline. ".repeat(400);
+-  for (const body_text of [english + "简体中文", "This article has been translated to Chinese 简体中文. " + english]) {
++  for (const body_text of [english + "한국어", "This article has been translated to Korean 한국어. " + english]) {
+     assert.equal(isChineseBody({ language: null, body_text }), false);
+-    assert.equal(exportTranslation({ language: null, body_text, tr_html: "<p>译文</p>", tr_complete: true }), "<p>译文</p>");
++    assert.equal(exportTranslation({ language: null, body_text, tr_html: "<p>번역문</p>", tr_complete: true }), "<p>번역문</p>");
+   }
+-  assert.equal(isChineseBody({ language: null, body_text: "这是一段真正用中文写成的长正文，讲的是模型与智能体。".repeat(120) }), true);
+-  // Chinese news full of product names and a link is about a quarter Han, and is still Chinese.
+-  const news = "10 月 1 日消息，昨日推送 26H2 更新后，微软在官网公布了 Windows 11 ISO 下载镜像，支持全新安装与升级。下载地址：https://www.microsoft.com/en-us/software-download/windows11?utm_source=feed&utm_medium=rss 。Microsoft Windows Insider Program 同步更新 Release Preview Channel。";
++  assert.equal(isChineseBody({ language: null, body_text: "이것은 한국어로 쓴 긴 본문으로, 모델과 에이전트를 다룹니다.".repeat(120) }), true);
++  // Korean news full of product names and a link is still Korean.
++  const news = "10월 1일 소식, 어제 26H2 업데이트를 배포한 뒤 마이크로소프트가 공식 사이트에 Windows 11 ISO 다운로드 이미지를 공개했다. 새로 설치와 업그레이드를 모두 지원한다. 다운로드 주소: https://www.microsoft.com/en-us/software-download/windows11?utm_source=feed&utm_medium=rss . Microsoft Windows Insider Program도 Release Preview Channel을 업데이트했다.";
+   assert.equal(isChineseBody({ language: null, body_text: news.repeat(2) }), true);
+-  assert.equal(isChineseBody({ language: "en", body_text: "这是一段真正用中文写成的长正文。".repeat(120) }), false);
+-  assert.equal(isChineseBody({ language: "zh", body_text: english }), true);
++  assert.equal(isChineseBody({ language: "en", body_text: "이것은 한국어로 쓴 긴 본문입니다.".repeat(120) }), false);
++  assert.equal(isChineseBody({ language: "ko", body_text: english }), true);
+   assert.equal(isChineseBody({ language: null, body_text: "これはテストの文章です。".repeat(300) }), false);
+-  assert.equal(looksZh("BLA 开源发布"), true);
+-  assert.equal(looksZh("Hello 世界"), true);
++  assert.equal(looksZh("BLA 오픈소스 공개"), true);
++  assert.equal(looksZh("Hello 세계"), true);
+ });
+ 
+ test("displayTag maps slash tags to clean labels, hides internal filter tags, and keeps ordinary tags", () => {
+-  assert.equal(displayTag("开源/仓库"), "开源");
+-  assert.equal(displayTag("部署/工程"), "工程部署");
+-  assert.equal(displayTag("非AI/通用工具"), null);
++  // HotBrief ko: the overlaid industry pack (industry/taxonomy.ts) writes its tags in Korean.
++  assert.equal(displayTag("오픈소스/저장소"), "오픈소스");
++  assert.equal(displayTag("배포/엔지니어링"), "엔지니어링 배포");
++  assert.equal(displayTag("비AI/범용 도구"), null);
+   assert.equal(displayTag("OpenAI"), "OpenAI");
+ });
 diff --git a/tests/timeline-day-counts.test.ts b/tests/timeline-day-counts.test.ts
-index 2b991cd..17dcc93 100644
+index 0f84f65..5332b64 100644
 --- a/tests/timeline-day-counts.test.ts
 +++ b/tests/timeline-day-counts.test.ts
-@@ -20,7 +20,8 @@ const descending = (anchors: number[]) => anchors.sort((a, b) => b - a).map(anch
+@@ -20,7 +20,7 @@ const descending = (anchors: number[]) => anchors.sort((a, b) => b - a).map(anch
  test("day counts retain exact Beijing midnight, leap-day and year boundaries", () => {
    assert.deepEqual(countTimelineDays([], new Set()), {});
    // UTC inputs and calendar answers are independent of the production timezone helpers.
 -  const anchors = ["2023-12-30T16:00:00Z", "2023-12-31T16:00:00Z", "2024-02-28T16:00:00Z", "2024-02-29T16:00:00Z"].flatMap(time => {
-+  // HotBrief ko: the site clock's midnights, Asia/Seoul (UTC+9), are 15:00 UTC.
 +  const anchors = ["2023-12-30T15:00:00Z", "2023-12-31T15:00:00Z", "2024-02-28T15:00:00Z", "2024-02-29T15:00:00Z"].flatMap(time => {
      const midnight = Date.parse(time);
      return [midnight - 1, midnight, midnight, midnight + 1];
    });
-@@ -32,24 +33,25 @@ test("day counts retain exact Beijing midnight, leap-day and year boundaries", (
+@@ -32,24 +32,24 @@ test("day counts retain exact Beijing midnight, leap-day and year boundaries", (
  });
  
  test("day headers name the year only for a day outside today's year", () => {
@@ -628,7 +894,6 @@ index 2b991cd..17dcc93 100644
 +  assert.equal(pageMonthDay("2026-10-05", october), "10월 5일");
 +  assert.equal(pageMonthDay("2026-01-01", october), "1월 1일");
 +  assert.equal(pageMonthDay("2019-02-19", october), "2019년 2월 19일");
-+  // HotBrief ko: the site clock is Asia/Seoul, so the year turns at its midnight.
    // The year turns at Beijing midnight: not yet at 23:30 on 31 December, and 00:30 on 1 January is still 31 December in UTC.
 -  const lastHalfHour = Date.parse("2026-12-31T23:30:00+08:00");
 -  assert.equal(pageMonthDay("2026-12-31", lastHalfHour), "12月31日");
@@ -648,15 +913,26 @@ index 2b991cd..17dcc93 100644
  });
  
  test("deterministic varied timelines match the full-scan reference", () => {
+diff --git a/tests/topic-fixtures.ts b/tests/topic-fixtures.ts
+index f92cbe2..b4f45f0 100644
+--- a/tests/topic-fixtures.ts
++++ b/tests/topic-fixtures.ts
+@@ -30,7 +30,7 @@ export async function report(r: Report): Promise<string> {
+   });
+   await sql`UPDATE articles SET discovered_at = ${r.at}, timeline_at = ${r.at}, grouped_at = now() WHERE id = ${articleId}`;
+   await sql`INSERT INTO analyses (article_id, input_revision, origin, relevance, category, title_zh, summary_zh, score, selected, subjects, tags)
+-            VALUES (${articleId}, 1, 'rule', 'pass', ${r.category ?? "ai-models"}, ${r.title}, ${`摘要 ${n}`}, ${r.score ?? 80}, ${r.selected ?? true}, ${r.subjects ?? []}, ${[r.category === "ai-products" ? "产品更新" : r.category === "paper" ? "论文/研究" : r.category === "tip" ? "教程/实践" : r.category === "industry" ? "行业动态" : r.category === "opinion" ? "大佬观点" : "模型发布", ...(r.tags ?? [])]})`;
++            VALUES (${articleId}, 1, 'rule', 'pass', ${r.category ?? "ai-models"}, ${r.title}, ${`摘要 ${n}`}, ${r.score ?? 80}, ${r.selected ?? true}, ${r.subjects ?? []}, ${[r.category === "ai-products" ? "제품 업데이트" : r.category === "paper" ? "논문/연구" : r.category === "tip" ? "튜토리얼/실전" : r.category === "industry" ? "업계 동향" : r.category === "opinion" ? "주요 인물 의견" : "모델 출시", ...(r.tags ?? [])]})`;
+   if (r.fact) await sql`INSERT INTO fact_articles (fact_id, article_id, role) VALUES (${r.fact}, ${articleId}, 'report')`;
+   await publishArticle(articleId, { releasedAt: new Date(r.at.getTime() + 60_000) });
+   return articleId;
 diff --git a/tests/topic-membership.test.ts b/tests/topic-membership.test.ts
-index fbbc9b5..7bd2e2d 100644
+index fbbc9b5..f855c22 100644
 --- a/tests/topic-membership.test.ts
 +++ b/tests/topic-membership.test.ts
-@@ -14,17 +14,18 @@ test("topic lists and pool counts share the exact membership predicate", async (
-   const prefix = `membership-${tag()}`;
+@@ -15,16 +15,16 @@ test("topic lists and pool counts share the exact membership predicate", async (
    const at = new Date("2026-01-01T00:00:00Z");
    const now = new Date(+at + 1000);
-+  // HotBrief ko: the agent topic's tag is the edition's 「에이전트」 (l10n/ko/industry/topics.json).
    const cases = [
 -    { title: "", original: null, tags: ["Agent"], topics: ["agent"] },
 -    { title: "Anthropic Agent", original: null, tags: [], topics: [] },
@@ -677,27 +953,10 @@ index fbbc9b5..7bd2e2d 100644
    await sql`INSERT INTO sources (id, name, kind, tier) VALUES (${prefix}, ${prefix}, 'rss', 'T1')`;
    for (const [i, row] of cases.entries()) {
 diff --git a/tests/topics.test.ts b/tests/topics.test.ts
-index 0c523f0..e0bec2b 100644
+index 9429a71..17cfb98 100644
 --- a/tests/topics.test.ts
 +++ b/tests/topics.test.ts
-@@ -50,6 +50,7 @@ interface Report {
-   category?: string;
- }
- 
-+// HotBrief ko: genre and direction tags are the edition's (l10n/ko/industry/taxonomy.ts, topics.json).
- /** A published report; `fact` links it to a fact before publishing, as grouping would. */
- async function report(r: Report): Promise<string> {
-   n += 1;
-@@ -58,7 +59,7 @@ async function report(r: Report): Promise<string> {
-   });
-   await sql`UPDATE articles SET discovered_at = ${r.at}, timeline_at = ${r.at}, grouped_at = now() WHERE id = ${articleId}`;
-   await sql`INSERT INTO analyses (article_id, input_revision, origin, relevance, category, title_zh, summary_zh, score, selected, subjects, tags)
--            VALUES (${articleId}, 1, 'rule', 'pass', ${r.category ?? "ai-models"}, ${r.title}, ${`摘要 ${n}`}, ${r.score ?? 80}, ${r.selected ?? true}, ${r.subjects ?? []}, ${[r.category === "ai-products" ? "产品更新" : r.category === "paper" ? "论文/研究" : r.category === "tip" ? "教程/实践" : r.category === "industry" ? "行业动态" : r.category === "opinion" ? "大佬观点" : "模型发布", ...(r.tags ?? [])]})`;
-+            VALUES (${articleId}, 1, 'rule', 'pass', ${r.category ?? "ai-models"}, ${r.title}, ${`摘要 ${n}`}, ${r.score ?? 80}, ${r.selected ?? true}, ${r.subjects ?? []}, ${[r.category === "ai-products" ? "제품 업데이트" : r.category === "paper" ? "논문/연구" : r.category === "tip" ? "튜토리얼/실전" : r.category === "industry" ? "업계 동향" : r.category === "opinion" ? "주요 인물 의견" : "모델 출시", ...(r.tags ?? [])]})`;
-   if (r.fact) await sql`INSERT INTO fact_articles (fact_id, article_id, role) VALUES (${r.fact}, ${articleId}, 'report')`;
-   await publishArticle(articleId, { releasedAt: new Date(r.at.getTime() + 60_000) });
-   return articleId;
-@@ -100,7 +101,7 @@ test("a company topic takes the articles about it, not the ones that only mentio
+@@ -56,7 +56,7 @@ test("a company topic takes the articles about it, not the ones that only mentio
    const metadata = await report({ at: hoursAgo(36), title: `Metadata 标准发布，OpenAI 参与 ${T}`, subjects: ["meta", "openai"] });
    const adjacent = await report({ at: hoursAgo(37), title: `发布Meta的新模型 ${T}`, subjects: ["meta", "openai"] });
    const headline = await report({ at: hoursAgo(38), title: `Anthropic 被一篇盘点提到 ${T}`, subjects: ["google"] });
@@ -706,7 +965,21 @@ index 0c523f0..e0bec2b 100644
  
    const anthropic = await members("anthropic");
    for (const id of [about, product, english]) assert.ok(anthropic.includes(id), "about Anthropic");
-@@ -126,7 +127,7 @@ test("a company topic takes the articles about it, not the ones that only mentio
+@@ -82,18 +82,18 @@ test("a company topic takes the articles about it, not the ones that only mentio
+ 
+ test("an article page says which of its tags are a topic's own", async () => {
+   // A direction's or a form's tags, and the tag cards show for a company (its subject tag is never shown).
+-  const id = await report({ at: hoursAgo(3), title: `Anthropic 开源智能体框架 ${T}`, subjects: ["anthropic", "openai"], tags: ["Agent", "开源/仓库", "Anthropic", "OpenAI", "框架"] });
++  const id = await report({ at: hoursAgo(3), title: `Anthropic 开源智能体框架 ${T}`, subjects: ["anthropic", "openai"], tags: ["에이전트", "오픈소스/저장소", "Anthropic", "OpenAI", "框架"] });
+   const res = await app.inject({ method: "GET", url: `/api/site/items/${id}` });
+   const body = JSON.parse(res.body) as { tags: string[]; tagTopics: Record<string, string>; topics: Array<{ slug: string }> };
+-  assert.deepEqual(body.tags, ["模型发布", "Agent", "开源/仓库", "Anthropic", "OpenAI", "框架"]);
+-  assert.deepEqual(body.tagTopics, { "模型发布": "model-releases", Agent: "agent", "开源/仓库": "open-source", Anthropic: "anthropic", OpenAI: "openai" });
++  assert.deepEqual(body.tags, ["모델 출시", "에이전트", "오픈소스/저장소", "Anthropic", "OpenAI", "框架"]);
++  assert.deepEqual(body.tagTopics, { "모델 출시": "model-releases", "에이전트": "agent", "오픈소스/저장소": "open-source", Anthropic: "anthropic", OpenAI: "openai" });
+   // The company its title does not name is a topic of the tag, not of the article.
+   assert.deepEqual(body.topics.map((t) => t.slug), ["anthropic", "agent", "open-source", "model-releases"]);
+ });
  
  test("renaming a company topic keeps its old full name usable for search", async () => {
    const id = await report({at: hoursAgo(2), title: `Kimi 新模型上线 ${T}`, subjects: ['kimi'], selected: false});
@@ -715,7 +988,7 @@ index 0c523f0..e0bec2b 100644
      const res = await app.inject({method: 'GET', url: `/api/site/pool?q=${encodeURIComponent(query)}`});
      assert.equal(res.statusCode, 200);
      assert.ok(ids(JSON.parse(res.body).items).includes(id), 'full company names must still find subject-tagged reports');
-@@ -135,8 +136,8 @@ test("renaming a company topic keeps its old full name usable for search", async
+@@ -102,8 +102,8 @@ test("renaming a company topic keeps its old full name usable for search", async
  
  test("a story page names the topics of its reports", async () => {
    const launch = await story(`智能体框架 V2 发布 ${T}`);
@@ -727,18 +1000,52 @@ index 0c523f0..e0bec2b 100644
  
  test("withdrawn articles stay out of lists and counts", async () => {
 diff --git a/tests/translate.test.ts b/tests/translate.test.ts
-index 167b282..b84788b 100644
+index 4c4c8f0..a6f0d39 100644
 --- a/tests/translate.test.ts
 +++ b/tests/translate.test.ts
-@@ -79,8 +79,9 @@ after(async () => {
- test("Japanese bodies with kanji are translated with or without a language hint", async () => {
-   // A newer Chinese original used to be skipped. Reconsidering old language skips must neither
-   // send it to a paid provider nor let it take the single batch slot from Japanese behind it.
--  const { articleId: chinese } = await upsertMaterial({ sourceId: SOURCE, url: `${URL_}-chinese`, title: '新的模型已发布',
--    bodyText: '这是已经用中文写好的完整正文。', bodyHtml: '<p>这是已经用中文写好的完整正文。</p>',
-+  // HotBrief ko: the original already in the reader's language is Korean; a Chinese one is foreign here and is translated.
-+  const { articleId: chinese } = await upsertMaterial({ sourceId: SOURCE, url: `${URL_}-chinese`, title: '새 모델 공개',
-+    bodyText: '이미 한국어로 다 쓴 본문입니다.', bodyHtml: '<p>이미 한국어로 다 쓴 본문입니다.</p>',
-     bodyStatus: 'ok', via: 'fetch', publishedAt: new Date(), discoveredAt: new Date(Date.now() + 600_000) });
-   await sql`INSERT INTO analyses (article_id,input_revision,origin,relevance,category,title_zh,summary_zh,reason_zh,score,selected)
-     VALUES (${chinese},1,'rule','pass','ai-models','新的模型已发布','摘要','理由',90,true)`;
+@@ -99,12 +99,11 @@ test("Japanese bodies with kanji are translated with or without a language hint"
+     await publishArticle(articleId, { releasedAt: new Date(Date.now() - 60_000) });
+     await sql`INSERT INTO translation_attempts(article_id,revision,attempts,outcome,reason)
+       VALUES (${articleId},1,1,'skipped','no foreign-language body')`;
+-    assert.equal((await translatePending({ limit: 1 })).done.find(row => row.articleId === articleId)?.status, "translated");
++    // HotBrief ko: Chinese is a foreign language to a Korean reader, so the Chinese original is translated too.
++    assert.equal((await translatePending({ limit: 2 })).done.find(row => row.articleId === articleId)?.status, "translated");
+     assert.match((await detail(articleId)).body.zh ?? "", /译文/);
+   }
+-  assert.equal((await sql`SELECT 1 FROM translations WHERE article_id=${chinese}`).length, 0);
+-  assert.equal((await sql`SELECT 1 FROM receipts WHERE subject LIKE ${`article:${chinese}@%`}`).length, 0);
+-  assert.equal((await sql`SELECT attempts FROM translation_attempts WHERE article_id=${chinese}`)[0]!.attempts, 1);
++  assert.equal((await sql`SELECT 1 FROM translations WHERE article_id=${chinese}`).length, 1);
+ });
+ 
+ test("a presentation-only source update repairs original and translated bodies without new analysis or translation", async () => {
+@@ -488,7 +487,7 @@ test("a selected X long article is translated as its page shows it: the article,
+   assert.match(original.body.original, /The price is twenty dollars/);
+   assert.ok(!original.body.original.includes('x.com/i/article'), 'the article stands for its link');
+   const md = (await app.inject({method:'GET',url:`/items/${long}/markdown`})).body;
+-  assert.match(md, /## 正文 · 中文译文[\s\S]*价格是二十美元[\s\S]*## 正文 · 原文[\s\S]*The price is twenty dollars/);
++  assert.match(md, /## 본문 · 한국어 번역[\s\S]*价格是二十美元[\s\S]*## 본문 · 원문[\s\S]*The price is twenty dollars/);
+   assert.ok((await app.inject({method:'GET',url:'/feed/full.xml'})).body.includes('价格是二十美元'), 'the full feed carries the complete translation');
+ });
+ 
+diff --git a/tests/x-article.test.ts b/tests/x-article.test.ts
+index 072cb8e..d2259ea 100644
+--- a/tests/x-article.test.ts
++++ b/tests/x-article.test.ts
+@@ -188,7 +188,7 @@ test("the laid-out article keeps links, embedded posts, tables, code and video s
+   assert.match(html, /<a href="https:\/\/x\.com\/i\/status\/2114377706603429899">x\.com\/i\/status\/21143777066034…<\/a>/);
+   assert.match(html, /<table>[\s\S]*<th>项<\/th>[\s\S]*<td>1<\/td>[\s\S]*<\/table>/);
+   assert.match(html, /<pre><code class="language-bash">echo hi\n<\/code><\/pre>/);
+-  assert.match(html, /<figure><a href="https:\/\/x\.com\/someone\/status\/2114878401190506902"><img src="https:\/\/pbs\.twimg\.com\/media\/v\.jpg" width="1280" height="720" alt="">在 X 查看原视频<\/a><\/figure>/);
++  assert.match(html, /<figure><a href="https:\/\/x\.com\/someone\/status\/2114878401190506902"><img src="https:\/\/pbs\.twimg\.com\/media\/v\.jpg" width="1280" height="720" alt="">X에서 원본 동영상 보기<\/a><\/figure>/);
+ });
+ 
+ test("a long X article keeps the playable rendition of an inline video and a link to the original", () => {
+@@ -203,6 +203,6 @@ test("a long X article keeps the playable rendition of an inline video and a lin
+   };
+   const html = xArticleHtml(article, POST_URL)!;
+   assert.match(html, /<video[^>]*src="https:\/\/video\.twimg\.com\/amplify_video\/12\/vid\/v\.mp4\?tag=29"[^>]*controls[^>]*preload="none"/);
+-  assert.match(html, /<\/video><a href="https:\/\/x\.com\/someone\/status\/2114878401190506902">在 X 查看原视频<\/a>/);
++  assert.match(html, /<\/video><a href="https:\/\/x\.com\/someone\/status\/2114878401190506902">X에서 원본 동영상 보기<\/a>/);
+   assert.doesNotMatch(html, /evil\.example|\.m3u8/);
+ });
