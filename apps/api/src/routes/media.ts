@@ -5,7 +5,7 @@
 import type { FastifyInstance } from "fastify";
 import { createHash } from "node:crypto";
 import { enqueue, QUEUES } from "@aihot/backend/jobs/queue";
-import { type PreparedImage, cachedGifVideo, failureSeconds, ImageBudgetExceeded, produceAvif, produceImage } from "@aihot/backend/media/images";
+import { type PreparedImage, cachedGifVideo, failureSeconds, ImageBudgetExceeded, preparedImageEtag, produceAvif, produceImage } from "@aihot/backend/media/images";
 import { AVIF_MODE_SUFFIX } from "@aihot/contracts/site";
 import { GIF_VIDEO_MODE, LONGEST_CACHE_SECONDS, X_VIDEO_MODE, verifyProxyRequest } from "@aihot/backend/media/imgproxy";
 import { etagMatches, looseQuery, QueryError } from "../http/respond.ts";
@@ -35,7 +35,7 @@ export function registerMedia(app: FastifyInstance) {
     if (!verdict.ok) {
       const malformed = verdict.reason === "missing" || verdict.reason === "bad-url";
       return reply.code(malformed ? 400 : 403)
-        .header("Cache-Control", "no-store")
+        .header("Cache-Control", verdict.reason === "expired" ? "public, max-age=86400" : "no-store")
         .header("X-Img-Proxy-Sig", verdict.reason === "expired" ? "expired" : "invalid")
         .type("text/plain; charset=utf-8").send(malformed ? "invalid query\n" : "forbidden\n");
     }
@@ -63,7 +63,7 @@ export function registerMedia(app: FastifyInstance) {
       }
       // A validator describes the actual representation, including a GIF replaced by prepared WebP.
       // It is deliberately checked after signature verification and image preparation.
-      const etag = `"${createHash("sha256").update(type).update("\0").update(body).digest("hex")}"`;
+      const etag = preparedImageEtag(image);
       reply
         .header("Content-Type", type)
         .header("Cache-Control", pending && !queued ? "no-store" : imageCacheControl(q.exp!, pending ? 60 : LONGEST_CACHE_SECONDS))
