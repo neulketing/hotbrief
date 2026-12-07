@@ -330,6 +330,8 @@ cd apps/web && NODE_ENV=production node --env-file=../../.env server.ts   # 웹 
 
 세 프로세스 모두 `NODE_ENV=production` 을 붙여야 합니다. api와 worker는 이것이 없으면 개발 환경으로 돌아갑니다. 시작할 때 운영 키와 관리자 비밀번호를 검사하지 않고, `DEV_AUTH_ROLE` 로그인 생략도 적용됩니다.
 
+같은 버전의 API 인스턴스 두 개를 직접 배포한다면, 웹 프로세스에 `API_FALLBACK_URL` 을 설정할 수 있습니다. 주 API에 연결되지 않으면 웹의 읽기와 실시간 구독이 이 예비 주소로 바뀝니다. 인스턴스 하나로 배포하면 비워 둡니다.
+
 세 프로세스는 계속 돌아가야 하므로, 운영 환경에서는 systemd나 pm2로 띄워 둡니다(데몬 설정에도 `NODE_ENV=production` 을 똑같이 설정합니다). worker를 멈출 때는 515초를 줍니다(systemd의 `TimeoutStopSec=515`, pm2의 `kill_timeout: 515000` 과 `treekill: false`). 대기열의 470초 비우기와 데이터베이스 정리를 덮는 시간입니다. systemd는 `KillMode=mixed` 도 설정해, 주 프로세스에만 먼저 작업 받기를 멈추라고 알리고, 백업 중인 `pg_dump`, `tar` 는 저절로 끝나게 합니다. 미리 죽은 호출은 결과를 알 수 없어서, 최소 30분 뒤 자동으로 풀린 다음에야 다시 시도합니다.
 
 개발할 때는 핫 리로드 방식을 씁니다: `npm run dev:api`, `npm run dev:worker`, `npm run dev:web`. 개발 중에 로그인 없이 관리자 화면에 들어가려면 `.env` 에 `DEV_AUTH_ROLE=admin` 을 설정합니다(운영 환경에서는 시작을 거부합니다).
