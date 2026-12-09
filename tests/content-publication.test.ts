@@ -3,6 +3,8 @@ import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { after, test } from "node:test";
 import { closeDb, sql } from "@aihot/backend/db";
+import { STRUCTURE_SYSTEM } from "@aihot/backend/editorial/analyze";
+import { ENTITIES } from "@aihot/backend/editorial/vocabulary";
 import { pickRepresentative, representativePriority } from "@aihot/backend/publication/representative";
 import { loadTimeline } from "@aihot/backend/publication/timeline";
 import { loadStoryFollowups } from "@aihot/backend/publication/followups";
@@ -90,6 +92,19 @@ test("source tier and event ownership are separate; mentions of an entity do not
   assert.equal(representativePriority({ ...org, fact_subject: "ChatGPT" }), 1, "exact configured product alias");
   assert.equal(representativePriority({ ...org, fact_subject: "OpenAI / Anthropic" }), 1, "explicit co-subject list");
   assert.equal(representativePriority({ ...org, owner_entity_id: "qwen", fact_subject: "Qwen Team" }), 1, "the company under another of its own names");
+  assert.equal(representativePriority({ ...org, owner_entity_id: "qwen", fact_subject: "千问创作" }), 1, "Alibaba Qwen's creation sub-brand");
+  assert.equal(representativePriority({ ...org, owner_entity_id: "qwen", fact_subject: "HappyWan" }), 1, "Alibaba's video generation brand");
+  assert.equal(representativePriority({ ...org, owner_entity_id: "google", fact_subject: "Google Antigravity" }), 1, "Google's agent IDE sub-brand");
+  assert.equal(representativePriority({ ...org, owner_entity_id: "anthropic", fact_subject: "Claude Devs" }), 1, "Anthropic's developer account name");
+  assert.equal(representativePriority({ ...org, owner_entity_id: "ant-group", fact_subject: "Ant Ling (蚂蚁百灵)" }), 1, "Ant Group Ling official account");
+  assert.equal(representativePriority({ ...org, owner_entity_id: "tencent", fact_subject: "Tencent-Hunyuan" }), 1, "Tencent Hunyuan official account");
+  assert.equal(representativePriority({ ...org, owner_entity_id: "stepfun", fact_subject: "阶跃星辰 (StepFun)" }), 1, "StepFun bilingual subject");
+  assert.equal(representativePriority({ ...org, owner_entity_id: "openbmb", fact_subject: "面壁智能" }), 1, "OpenBMB official account");
+  assert.equal(representativePriority({ ...org, owner_entity_id: "minimax", fact_subject: "Hailuo_AI" }), 1, "MiniMax Hailuo sub-brand");
+  assert.equal(representativePriority({ ...org, owner_entity_id: "mistral", fact_subject: "Mistral AI" }), 1, "Mistral AI official account");
+  for (const [id, e] of Object.entries(ENTITIES)) {
+    if (e.ownerOnly) assert.equal(STRUCTURE_SYSTEM.includes(`${id}（`), false, `ownerOnly entity ${id} stays out of STRUCTURE_SYSTEM prompt`);
+  }
   assert.equal(representativePriority({ ...org, owner_entity_id: "world-labs", fact_subject: "AMD + World Labs" }), 1);
   assert.equal(representativePriority({ ...org, owner_entity_id: "xai", fact_subject: "SpaceXSI" }), 1, "xAI after its rename to SpaceX Super Intelligence");
   assert.equal(representativePriority({ ...org, owner_entity_id: "xai", fact_subject: "Grok Bot" }), 1, "xAI's agent product");
@@ -113,7 +128,7 @@ test("mentions cannot choose a timeline origin, anchor, representative, or a lat
   await report(t1, g, { title: "未入选官网稿", hours: 4, selected: false, score: 30 });
   const q = { channel: "all" as const, category: null, tag: key, now };
   const timeline = await loadTimeline(q);
-  const card = timeline.cards.find(c => c.key === `f:${g.factPublicId}`)!;
+  const card = timeline.cards.find(c => c.key.startsWith(`s:${g.storyPublicId}:`))!;
   assert.equal(card.item.id, official);
   assert.equal(card.anchorAt, at(3).toISOString());
   assert.ok(timeline.cards.some(c => c.key === `a${earlyMention}`) && timeline.cards.some(c => c.key === `a${lateMention}`), "a stale mention projection stays an independent selected article");
