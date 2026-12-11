@@ -54,6 +54,6 @@ export const PRESETS: Record<string, ModelPreset> = {
 
 /**
  * 단계별 기본 모델(단계 목록은 관리자 화면 "모델과 평가"). 값은 위 이름이나 default. 안 적은 단계는 default.
- * 예: { score: "glm-5.3-flash-selection", groupReview: "mimo-v2.6-flash" }
+ * 예: { score: "glm-5.3-flash-selection", group: "deepseek-flash" }
  */
 export const DEFAULTS: Record<string, string> = {};

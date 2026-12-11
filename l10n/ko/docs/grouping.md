@@ -1,7 +1,7 @@
 # 이슈 묶기와 관계 평가
 > 원본 [docs/grouping.md](../../../docs/grouping.md)(AIHOT, 중국어, 커밋 b868d38)의 한국어 번역입니다. 한국어판에서 바뀌는 부분은 [README.ko.md](../../../README.ko.md)를 보세요.
 
-사이트는 먼저 제목과 요약으로 최근 2주 동안의 후보 사실을 불러옵니다(벡터 서비스가 설정돼 있으면 벡터를 비교하고, 없으면 글자 겹침 정도를 비교합니다). 그다음 모델이 보도 사이의 관계를 판단하고, 동시에 그 보도가 엄선에 이미 있는 내용에 비해 새 정보가 있는지도 판단합니다(점수가 충분한 보도는 이 판단을 통과해야 엄선에 들어갑니다. [엄선과 보정](selection.md)을 보세요). 관계 정의와 사이트가 실제로 쓰는 프롬프트는 `industry/prompts/group-*.md` 에, 코드 진입점은 `packages/backend/src/events/relate.ts` 와 `group.ts` 에 있습니다.
+사이트는 제목, 요약, 구조화한 사실로 후보를 찾습니다. 이름, 버전, 시각 같은 증거가 판단에 들어가고, 벡터 서비스가 설정돼 있으면 벡터 유사도도 비교합니다. 묶기는 먼저 보도들이 같은 한 번의 일을 다루는지 판단하고, 그다음 서로 다른 사실이 같은 이슈의 진행인지 판단하며, 규칙으로 가리기 어려울 때만 모델에게 묻습니다. 토론 게시물은 들어맞는 이슈의 화제성을 높일 수 있습니다. 엄선의 중복 제거는 보도에 새 정보가 있는지를 따로 판단합니다. [엄선과 보정](selection.md)을 보세요. 프롬프트는 `industry/prompts/group-*.md` 에, 묶기 진입점은 `packages/backend/src/events/group.ts` 에 있습니다.
 
 관계는 네 가지입니다.
 
@@ -12,7 +12,7 @@
 
 ## 내 라벨링 표본으로 두 보도 사이 관계 판단 평가하기
 
-`scripts/eval-relations.ts` 는 두 보도 사이의 관계를 모델이 어떻게 판단하는지만 평가합니다. 사이트가 묶을 때 쓰는 `PAIR_SYSTEM`, `pairUser()`, `PairSchema` 와 프롬프트 버전을 그대로 다시 쓰므로, 프롬프트가 바뀌면 평가도 따라 바뀝니다. 후보 불러오기를 다시 돌리지 않고, 결과를 이슈 묶기에 다시 써 넣지도 않습니다.
+`scripts/eval-relations.ts` 는 두 보도 사이의 관계를 모델이 어떻게 판단하는지 평가합니다. 엄선 중복 제거에서 독립 보도를 비교할 때 쓰는 쌍 프롬프트와 답 형식을 그대로 다시 씁니다. 평가 결과는 따로 저장합니다.
 
 내 라벨링 데이터는 `.data/` 아래에 둡니다(이 폴더는 Git 에 커밋되지 않습니다). `industry/relation-gold.example.jsonl` 에 지어낸 예시 네 건이 있습니다. 한 줄에 한 건입니다.
 
@@ -38,7 +38,7 @@ node --env-file=.env scripts/eval-relations.ts \
   --split development
 ```
 
-기본으로 "묶기 재검토" 단계의 현재 모델을 씁니다. 관리자 화면 "모델과 평가" 페이지에서 바꾼 모델이 먼저이고, 다음은 환경변수 `GROUP_REVIEW_MODEL`, 그다음은 `site/models.ts` 의 `DEFAULTS.groupReview` 이며, 모두 없으면 기본 모델을 씁니다. 설정해 둔 여러 모델을 직접 지정해 비교할 수도 있습니다.
+평가는 기본으로 "이슈 묶기" 단계의 현재 모델을 씁니다. 설정 순서는 관리자 화면 "모델과 평가" 페이지, 환경변수 `GROUP_MODEL`, `site/models.ts` 의 `DEFAULTS.group`, 사이트 기본 모델입니다. `--models` 로 설정해 둔 여러 모델을 나란히 평가할 수도 있습니다.
 
 ```bash
 node --env-file=.env scripts/eval-relations.ts \
@@ -55,7 +55,7 @@ node --env-file=.env scripts/eval-relations.ts \
 | 인자 | 기본값 | 설명 |
 |---|---:|---|
 | `--gold` | `.data/relation-gold.jsonl` | 라벨링 표본 파일(JSONL) |
-| `--models` | "묶기 재검토"의 현재 모델 | 쉼표로 구분한 모델 이름 |
+| `--models` | "이슈 묶기"의 현재 모델 | 쉼표로 구분한 모델 이름 |
 | `--split` | `all` | `development`, `holdout` 또는 직접 정한 묶음 |
 | `--n` | `200` | 최대 평가 건수 |
 | `--seed` | `7` | 표본 추출용 난수 시드. 시드가 같으면 매번 같은 표본을 뽑습니다 |

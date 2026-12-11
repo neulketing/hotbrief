@@ -2,7 +2,7 @@
 
 > 원본 [docs/sources.md](../../../docs/sources.md)(AIHOT, 중국어, 커밋 9508667)의 한국어 번역입니다. 한국어판에서 바뀌는 부분은 [README.ko.md](../../../README.ko.md)를 보세요.
 
-출처는 관리자 화면의 "출처" 페이지에서 관리합니다. 새로 만들고, 한 번 시험 삼아 가져와서 무엇이 들어오는지 보고, 빈도를 바꾸고, 켜고 끄고, 실패 원인과 최근 항목을 봅니다. 처음 시작할 때 `industry/sources.json` 에 있는 예시 출처를 불러옵니다.
+처음 시작할 때 `industry/sources.json` 에 있는 예시 출처를 불러옵니다. 평소의 새로 만들기, 미리 보기, 시험 가져오기, 빈도 변경, 켜고 끄기는 `packages/backend/src/admin/sources.ts` 가 내보내는 백엔드 함수(`previewSource`, `createSource`, `updateSource`, `fetchNow`, `listSources`)로 합니다.
 
 ## 여섯 가지 출처
 
@@ -12,7 +12,7 @@
 | `web_list` | RSS 가 없는 웹 목록(뉴스 페이지, 블로그 목록, 업데이트 기록) | 선택자를 씁니다. 필요하면 Jina Reader 렌더링을 설정합니다(건당 과금) |
 | `json_list` | JSON 을 돌려주는 API(GitHub Releases 등) | 필드 경로를 씁니다 |
 | `x_search` | X(트위터) 계정 | SocialData 키, 요청당 과금 |
-| `mp_account` | 위챗 공식계정 | 极致了(Dajiala) 키, 요청당 과금 |
+| `mp_account` | 위챗 공식계정 | 외부 수집 도구와 `INGEST_TOKEN`, 아래 참고 |
 | `external` | 직접 만든 스크립트가 푸시해 넣는 내용 | `INGEST_TOKEN`, 아래 참고 |
 
 `json_list` 의 주소나 설정에는 자격 증명이 들어 있을 수 있어서, 같은 출처로 가는 리디렉션(프로토콜, 호스트, 포트가 모두 같은 것)만 따라갑니다. API 가 다른 출처로 옮겨 갔다면 출처 주소를 직접 고칩니다. 다른 출처로 넘어가는 리디렉션에 인증 정보를 실어 보내는 방식에 기대지 않습니다.
@@ -23,7 +23,7 @@
 
 ## 먼저 미리 보고, 그다음 만들기
 
-`/admin/sources/new` 에 들어가 ID 와 이름을 채우고 종류를 고른 뒤, [다음 절](#출처-종류별-설정)에서 해당하는 JSON 을 "수집 설정(JSON)"에 넣습니다. 여기에 넣는 것은 설정 객체입니다. `kind` 나 `config` 로 감싸지 않습니다. 종류를 바꾸면 설정이 초기화되니 종류를 먼저 고르고 붙여 넣습니다.
+`packages/backend/src/admin/sources.ts` 의 `previewSource` / `createSource` 를 부를 때 ID, 이름, 종류와 [다음 절](#출처-종류별-설정)에 해당하는 설정 객체 `config` 를 넘깁니다(`kind` 나 `config` 로 한 겹 더 감싸지 않습니다).
 
 이름 안의 전각 괄호 속 메모(예: "어느 매체（핫이슈 RSS）")는 관리자 화면에서만 보입니다. 독자는 웹페이지, RSS, Agent Markdown, MCP, 검색에서 메모를 뺀 이름을 봅니다. X 계정을 `X：표시이름 (@handle)` 형식으로 쓰면 독자는 표시 이름만 봅니다. 공개 API 의 JSON 에는 여전히 전체 이름이 들어 있습니다.
 
@@ -210,9 +210,7 @@ http.createServer((req, res) => {
 { "ghid": "gh_xxxxxxxx", "nickname": "公众号名称" }
 ```
 
-공식계정마다 가져오기 간격에 따라 한 번씩 확인하고(목록 조회는 건당 과금), 새 글의 본문도 함께 받아 옵니다.
-
-백엔드 `.env` 에 `DAJIALA_KEY` 를 설정해야 하고, `ghid` 는 공식계정의 원래 ID 로 바꿉니다. 설정 필드는 위의 `ghid` / `nickname` 을 쓰고, `biz` / `name` 으로 쓰지 않습니다. 지금 `mp_account` 는 "미리 수집"을 지원하지 않습니다. `external` 도 시험 삼아 가져오기를 지원하지 않으니, 아래 푸시 API 로 연결합니다.
+`ghid` 에는 공식계정의 원래 ID 를, `nickname` 에는 공식계정 이름을 씁니다. 출처를 만든 뒤 외부 수집 도구가 [외부 푸시 API](#외부-푸시-api)로 새 글을 보내고, `sourceId` 에는 만든 출처의 ID 를 씁니다. 공식계정을 얼마나 자주 확인할지는 외부 도구가 정합니다.
 
 ## 등급, 참여 방식, 전문
 

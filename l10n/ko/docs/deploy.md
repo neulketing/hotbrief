@@ -12,7 +12,7 @@ cd myhot
 node scripts/init-env.ts --llm-key <모델 API 키>
 ```
 
-`init-env.ts` 는 `.env` 를 만들고, 무작위 키와 관리자 비밀번호를 채운 뒤 비밀번호를 한 번 출력합니다. 머신에 Node가 없으면 `.env.example` 을 `.env` 로 복사하고 `ADMIN_PASSWORD`(12자 이상), `SESSION_SECRET`, `IMG_PROXY_SIGN_SECRET`, `POSTGRES_PASSWORD`(각각 `openssl rand -hex 32` 로 생성), `LLM_API_KEY` 를 직접 채웁니다.
+`init-env.ts` 는 `.env` 를 만들고 무작위 키를 채웁니다. 머신에 Node가 없으면 `.env.example` 을 `.env` 로 복사하고 `SESSION_SECRET`, `IMG_PROXY_SIGN_SECRET`, `POSTGRES_PASSWORD`(각각 `openssl rand -hex 32` 로 생성), `LLM_API_KEY` 를 직접 채웁니다.
 
 시작하기 전에 `.env` 의 `SITE_URL` 을 확인합니다. 내 컴퓨터에서 시험할 때는 `http://localhost:3000` 을 그대로 둡니다. 서버에 배포할 때는 독자가 실제로 접속하는 주소로 바꿉니다. 예를 들어 서버 IP로 접속한다면(예시 IP를 자기 것으로 바꿉니다):
 
@@ -28,9 +28,9 @@ RSS, 공유 링크, 사이트맵, Agent Markdown의 절대 링크는 모두 이 
 docker compose up -d --build
 ```
 
-시작한 뒤 `http://서버주소:3000` 을 엽니다. 관리자 화면은 `/admin` 이고, 관리자 비밀번호로 로그인합니다. 처음 시작하면 예시 출처를 불러오고, 1~2분 뒤부터 내용이 나타납니다. 처음 불러온 100여 건의 자료는 처리에 30분쯤 걸립니다(건마다 예비 선별, 점수 매기기, 구조화, 제목·요약 쓰기를 거친 뒤 묶습니다).
+시작한 뒤 `http://서버주소:3000` 을 엽니다. 처음 시작하면 예시 출처를 불러오고, 1~2분 뒤부터 내용이 나타납니다. 처음 불러온 100여 건의 자료는 처리에 30분쯤 걸립니다(건마다 예비 선별, 점수 매기기, 구조화, 제목·요약 쓰기를 거친 뒤 묶습니다).
 
-`docker compose` 는 컨테이너 다섯 개를 띄웁니다. `db`(PostgreSQL 17), `setup`(시작할 때마다 데이터베이스 마이그레이션과 시드 데이터를 먼저 실행하고 종료), `api`, `worker`(가져오기, 모델 처리, 정기 작업), `web`(웹 페이지)입니다. `web` 은 사이트 주소, API 주소 같은 웹 설정만 받고, API는 HTTP로 읽습니다. 데이터베이스, 모델, 관리자 키, 데이터 볼륨은 백엔드 컨테이너에만 줍니다.
+`docker compose` 는 컨테이너 네 개를 띄웁니다. `db`(PostgreSQL 17), `setup`(시작할 때마다 데이터베이스 마이그레이션과 시드 데이터를 먼저 실행하고 종료), `api`(프로세스 하나가 웹 페이지 SSR, API, RSS, MCP를 함께 제공하고 3000 포트에서 받음), `worker`(가져오기, 모델 처리, 정기 작업)입니다.
 
 ### 중국 본토 서버에서
 
@@ -47,7 +47,6 @@ docker compose up -d --build
 SITE_URL=https://example.com
 SITE_DOMAIN=example.com
 PORT=127.0.0.1:3000        # 3000 포트는 이 머신의 Caddy만 쓰고, 외부에 직접 열지 않습니다
-TRUST_PROXY=true           # 방문자 주소는 Caddy가 넘겨 준 요청 헤더에서 읽습니다
 ```
 
 그다음 HTTPS를 켜서 시작합니다. Caddy가 인증서를 자동으로 발급받고 갱신합니다:
@@ -56,7 +55,7 @@ TRUST_PROXY=true           # 방문자 주소는 Caddy가 넘겨 준 요청 헤�
 docker compose --profile https up -d --build
 ```
 
-이미 Nginx가 있다면 Caddy 대신 사이트를 `http://127.0.0.1:3000` 으로 리버스 프록시하고, `proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;` 와 `proxy_set_header X-Forwarded-Proto $scheme;` 를 넣고(관리자 로그인은 이 헤더로 HTTPS 접속인지 판단합니다. 빠지면 로그인 쿠키에 Secure 가 붙지 않습니다), `.env` 에 `TRUST_PROXY=true` 를 설정합니다. `SITE_URL` 은 반드시 독자가 실제로 접속하는 주소로 씁니다. 만들어지는 링크, RSS, 공유 이미지, MCP가 모두 이 값을 씁니다.
+이미 Nginx가 있다면 Caddy 대신 사이트를 `http://127.0.0.1:3000` 으로 리버스 프록시하고, `proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;` 와 `proxy_set_header X-Forwarded-Proto $scheme;` 를 넣습니다. `SITE_URL` 은 반드시 독자가 실제로 접속하는 주소로 씁니다. 만들어지는 링크, RSS, 공유 이미지, MCP가 모두 이 값을 씁니다.
 
 MCP는 기본적으로 `SITE_URL` 의 호스트와 `localhost`, `127.0.0.1`, `[::1]` 을 받습니다. 그 밖의 호스트는 `MCP_ALLOWED_HOSTS` 에 쉼표로 구분해 설정합니다. 예: `extra.example:8443,[2001:db8::1]`. 호스트 이름은 대소문자를 가리지 않고, IPv6는 반드시 대괄호로 감쌉니다. 0–65535 범위의 10진수 포트를 붙일 수 있으며, 비교할 때 포트는 무시합니다. 경로, 사용자 정보, 잘못된 포트가 들어간 설정은 적용되지 않습니다. `127.1` 같은 별칭은 명시적으로 넣어야 합니다. 이 설정은 Host 검사에만 영향을 주고, 브라우저 Origin 허용 범위를 넓히지 않습니다.
 
@@ -73,6 +72,7 @@ MCP는 기본적으로 `SITE_URL` 의 호스트와 `localhost`, `127.0.0.1`, `[:
   - "출처 대량 수집 실패"가 새로 생겼습니다. 수집이 켜져 있을 때 가장 최근 수집에 실패한 출처가 50개 이상이고 최근 수집한 출처의 15% 이상이면 "독자 영향" 등급으로 경보합니다. 대개 서버의 외부 연결 회선이나 프록시가 끊긴 경우입니다.
   - 선택 항목 `WEBHOOK_HUB_URL`, `WEBHOOK_HUB_KEY`(규약은 `.env.example`): 설정하면(`FEISHU_INTERNAL_ENABLED=true` 도 필요) "독자 영향"과 "오늘 처리" 두 등급의 경보를 먼저 여러분의 자동 처리 서비스에 넘깁니다. 넘긴 뒤 1시간(독자 영향) 또는 3시간(오늘 처리)이 지나도 복구되지 않거나, 같은 문제를 하루에 세 번째 넘기면 그때 여러분에게 보냅니다. 여러분만 처리할 수 있는 것(예: 모델 서비스의 호출 거부, 계정이나 한도 확인)은 평소대로 바로 보냅니다. 09:00 시스템 일보는 그 서비스가 받으면 여러분에게 따로 보내지 않습니다. 여러분 본인에게 가는 메시지도 먼저 그 서비스의 `/tell` 에 넘기고, 받지 않으면 Feishu로 보냅니다. 30분 넘게 넘기지 못하면 "자동 처리가 잠시 일을 받지 못함" 경보를 내고, 그동안 경보는 바로 여러분에게 갑니다. 설정하지 않으면 예전과 같습니다. 예전 코드가 읽었지만 문서에 없던 `AGENT_WEBHOOK_URL`, `AGENT_WEBHOOK_KEY` 는 더 읽지 않고 요청 형식도 바뀌었습니다. 써 왔다면 `.env.example` 대로 고치세요.
   - 경보 그룹 봇(`FEISHU_ALERT_WEBHOOK_URL`)은 한 번에 한 건만 보내고, 앞의 건이 답을 받거나 실패한 뒤 600밀리초를 두고 다음 건을 보냅니다. Feishu 사용자 지정 봇의 빈도 제한을 넘지 않습니다.
+  - Feishu 브리핑 푸시는 기본으로 꺼져 있습니다. 켜려면 `.env` 에 전체 스위치 `FEISHU_CONTENT_PUSH_ENABLED=true` 를 설정하고, 브리핑 그룹 사용자 지정 봇의 `FEISHU_REPORT_WEBHOOK_URL` 을 채운 뒤, worker 를 새 설정으로 시작하고(Docker 배포는 worker 컨테이너를 다시 빌드), 관리자 화면 "설정 → 알림 대상"에서 "Feishu 일간·주간·월간 브리핑"을 켭니다. 켠 뒤 새로 발행되는 그 회차 브리핑만 푸시합니다. 일간 브리핑 카드에는 주요 뉴스, 볼거리, 단신의 짧은 요약과 원문 링크가 나오고, 너무 길면 뉴스 항목 단위로 카드를 나눕니다. 카드마다 "전체 브리핑 읽기" 버튼이 있습니다.
 - **모델 서비스가 호출을 거부한 뒤의 일시 정지**: 거부 전에 이미 보낸 요청이 나중에 성공해도 더는 정지를 풀지 않습니다(그 요청이 마지막 한도를 썼을 수 있습니다). 거부 뒤에 보낸 요청이 성공해야 풀립니다. 거부할 때 다른 모델의 하루 전에 만료된 정지 기록을 함께 지우지도 않습니다. 두 모델이 동시에 거부되면 서로 상대의 행 잠금을 기다리다 교착되어 그 거부를 잃었기 때문입니다. 만료된 정지는 원래 효력이 없으니 `settings` 에 남겨 두었다가, 그 모델의 다음 호출이 성공할 때 지웁니다.
 - **이미지**: 웹 페이지의 이미지는 AVIF 를 먼저 줍니다(`<picture>`. 지원하지 않는 브라우저는 예전 형식을 씁니다). AVIF 판은 worker 가 뒤에서 필요할 때 만들고, 원래 형식보다 10% 이상 작을 때만 남깁니다. 만들어지기 전에는 원래 형식을 돌려줍니다. 이미지 캐시가 공간을 조금 더 씁니다. 원 사이트가 거부했거나 지운(401, 403, 404, 410) 이미지는 실패 결과를 6시간 캐시해, 더는 매분 원 사이트에 다시 묻지 않습니다.
 - **백업**: 파일마다 한 번만 올리고 접두어 하나 아래 둡니다(아래 [백업](#백업) 참고). 예전에는 매일 `daily/` 에 한 부를 올리고, 일요일과 매월 1일에 한 부씩 더 올렸습니다. 접두어별로 만료 규칙을 설정했다면 확인하세요. 첨부가 없으면 `.dump` 만 올리고 빈 파일 묶음을 만들지 않습니다.
@@ -91,15 +91,23 @@ MCP는 기본적으로 `SITE_URL` 의 호스트와 `localhost`, `127.0.0.1`, `[:
 ```bash
 git pull
 docker compose build
-docker compose stop api worker web
+docker compose stop api worker
 docker compose run --rm setup && docker compose up -d
 ```
 
-마이그레이션이 성공한 뒤에 서비스를 시작합니다. 마이그레이션이 실패하면 먼저 오류를 확인하고, 시작을 이어 가지 않습니다. HTTPS 설정을 쓰는 사이트는 `--profile https` 를 계속 붙입니다. 옛 API와 worker는 마이그레이션 전에 멈춰야 합니다. 마이그레이션이 테이블이나 열을 지울 수 있어서, 옛 코드가 돌고 있으면 오류가 납니다. worker를 정상 종료하면 진행 중인 유료 호출이 끝날 때까지 기다립니다(최대 3분 남짓). Docker를 쓰지 않는 배포도 "백업, 빌드, API/worker/web 정지, 마이그레이션(`scripts/migrate.ts`), 시드 데이터(`scripts/seed.ts`), 시작" 순서로 업데이트합니다.
+마이그레이션이 성공한 뒤에 서비스를 시작합니다. 마이그레이션이 실패하면 먼저 오류를 확인하고, 시작을 이어 가지 않습니다. HTTPS 설정을 쓰는 사이트는 `--profile https` 를 계속 붙입니다. 옛 API와 worker는 마이그레이션 전에 멈춰야 합니다. 마이그레이션이 테이블이나 열을 지울 수 있어서, 옛 코드가 돌고 있으면 오류가 납니다. worker를 정상 종료하면 진행 중인 유료 호출이 끝날 때까지 기다립니다(최대 3분 남짓). Docker를 쓰지 않는 배포도 "백업, 빌드, API/worker 정지, 마이그레이션(`scripts/migrate.ts`), 시드 데이터(`scripts/seed.ts`), 시작" 순서로 업데이트합니다.
 
 새 마이그레이션이 오래 잠금을 쥔 트랜잭션을 만나면 파일 이름과 대기 시간 초과를 알립니다. 잠금을 쥔 트랜잭션을 먼저 처리한 뒤 setup을 다시 실행합니다. 마이그레이션을 건너뛰거나 마이그레이션 장부를 고치지 않습니다. 동시 인덱스 생성이 중단되면 무효 인덱스가 남을 수 있습니다. 오류에 나온 객체를 확인한 뒤 `DROP INDEX CONCURRENTLY <인덱스이름>` 로 실패한 인덱스를 지우고 다시 실행합니다. 이름은 같지만 정의가 다른 유효한 인덱스는 먼저 차이를 확인해야 합니다. 이런 보호 장치가 위의 Docker 업데이트 순서를 바꾸지는 않습니다. 여러 옛 버전을 건너뛰어 업그레이드하면 과거의 파괴적 마이그레이션이 여전히 실행될 수 있습니다.
 
 아래는 업데이트마다 주의할 점을 최신순으로 적은 것입니다.
+
+#### 웹 페이지 SSR과 API를 한 프로세스로 합침(2026년 12월 11일)
+
+마이그레이션이 없습니다. 웹 페이지 서버 렌더링을 `apps/api/src/main.ts` 에 바로 합쳐서, `web` 컨테이너나 `apps/web/server.ts` 를 따로 띄울 필요가 없고 `API_FALLBACK_URL` 과 `TRUST_PROXY` 도 더 필요하지 않습니다. Docker 배포는 업데이트한 뒤 `api` 컨테이너가 3000 포트에서 웹 페이지와 모든 API를 직접 제공합니다(`docker compose up -d --build --remove-orphans` 가 옛 `web` 컨테이너를 자동으로 치웁니다). 직접 설정한 Nginx / Caddy 리버스 프록시가 원래 `web:3000` 을 가리켰다면 `api:3000` 으로 바꿉니다.
+
+#### 엔진의 웹 관리자 화면과 `ADMIN_PASSWORD` 퇴장(2026년 12월 11일)
+
+마이그레이션이 없습니다. 엔진에 딸린 `/admin` 웹 관리자 화면, `/admin/login`, `/api/auth/*`, 엔진의 `/api/admin/*` 쓰기 API가 퇴장했고, `ADMIN_PASSWORD` 와 `site/site.ts` 의 `ADMIN` 을 더 읽지 않습니다. 평소의 출처, 콘텐츠, 피드백, 실행 운영은 계속 `packages/backend/src/admin/` 아래 백엔드 함수 스크립트로 다룹니다. 옛 데이터베이스 테이블 `admin_users` / `admin_sessions` 는 매끄러운 업그레이드를 위해 당분간 남겨 둡니다. 업그레이드한 뒤 `.env` 에서 `ADMIN_PASSWORD` 를 지워도 되고, `site/site.ts` 를 직접 관리하는 사이트는 쓰지 않는 `ADMIN` 내보내기를 지워도 됩니다. 한국어판 덮어쓰기본(`l10n/ko/site/site.ts`)에서는 이미 지웠습니다.
 
 #### 화면 문구를 중국어·영어로 나란히(2026년 11월 24일)
 
@@ -273,7 +281,7 @@ docker compose exec -T db pg_dump -U aihot aihot | gzip > myhot-$(date +%F).sql.
 ### 로그 보기
 
 ```bash
-docker compose logs -f --tail 100 api worker web
+docker compose logs -f --tail 100 api worker
 ```
 
 관리자 화면 "실행" 페이지에서 정기 작업마다 최근 결과를 볼 수 있고, "출처" 페이지에서 출처마다 가져오기 상황을 볼 수 있습니다.
@@ -313,7 +321,6 @@ createdb myhot
 
 ```bash
 DATABASE_URL=postgres://<사용자이름>@127.0.0.1:5432/myhot
-API_BASE_URL=http://127.0.0.1:3001
 ```
 
 그다음:
@@ -323,15 +330,14 @@ node --env-file=.env scripts/migrate.ts
 node --env-file=.env scripts/seed.ts
 npm run build -w @aihot/web
 
-NODE_ENV=production node --env-file=.env apps/api/src/main.ts          # API, 3001 포트
-NODE_ENV=production node --env-file=.env apps/worker/src/main.ts       # 백그라운드 작업
-cd apps/web && NODE_ENV=production node --env-file=../../.env server.ts   # 웹 페이지, 3000 포트
+NODE_ENV=production API_PORT=3000 node --env-file=.env apps/api/src/main.ts   # 웹 페이지와 API, 3000 포트
+NODE_ENV=production node --env-file=.env apps/worker/src/main.ts              # 백그라운드 작업
 ```
 
-세 프로세스 모두 `NODE_ENV=production` 을 붙여야 합니다. api와 worker는 이것이 없으면 개발 환경으로 돌아갑니다. 시작할 때 운영 키와 관리자 비밀번호를 검사하지 않고, `DEV_AUTH_ROLE` 로그인 생략도 적용됩니다.
+두 프로세스 모두 `NODE_ENV=production` 을 붙여야 합니다. api와 worker는 이것이 없으면 개발 환경으로 돌아갑니다. 시작할 때 운영 키를 검사하지 않고, 개발 모드에서 웹 페이지를 미리 빌드하지 않았으면 API만 제공합니다.
 
-같은 버전의 API 인스턴스 두 개를 직접 배포한다면, 웹 프로세스에 `API_FALLBACK_URL` 을 설정할 수 있습니다. 주 API에 연결되지 않으면 웹의 읽기와 실시간 구독이 이 예비 주소로 바뀝니다. 인스턴스 하나로 배포하면 비워 둡니다.
+이미지 캐시 파일은 기본으로 API가 돌려줍니다. 직접 배포할 때, API 앞에 있는 같은 머신의 Nginx에 캐시 파일 내부 전달과 프록시 요청 헤더를 이미 설정한 경우에만 API 프로세스 환경에 `MEDIA_ACCEL_REDIRECT=1` 을 설정합니다.
 
-세 프로세스는 계속 돌아가야 하므로, 운영 환경에서는 systemd나 pm2로 띄워 둡니다(데몬 설정에도 `NODE_ENV=production` 을 똑같이 설정합니다). worker를 멈출 때는 515초를 줍니다(systemd의 `TimeoutStopSec=515`, pm2의 `kill_timeout: 515000` 과 `treekill: false`). 대기열의 470초 비우기와 데이터베이스 정리를 덮는 시간입니다. systemd는 `KillMode=mixed` 도 설정해, 주 프로세스에만 먼저 작업 받기를 멈추라고 알리고, 백업 중인 `pg_dump`, `tar` 는 저절로 끝나게 합니다. 미리 죽은 호출은 결과를 알 수 없어서, 최소 30분 뒤 자동으로 풀린 다음에야 다시 시도합니다.
+두 프로세스는 계속 돌아가야 하므로, 운영 환경에서는 systemd나 pm2로 띄워 둡니다(데몬 설정에도 `NODE_ENV=production` 을 똑같이 설정합니다). worker를 멈출 때는 515초를 줍니다(systemd의 `TimeoutStopSec=515`, pm2의 `kill_timeout: 515000` 과 `treekill: false`). 대기열의 470초 비우기와 데이터베이스 정리를 덮는 시간입니다. systemd는 `KillMode=mixed` 도 설정해, 주 프로세스에만 먼저 작업 받기를 멈추라고 알리고, 백업 중인 `pg_dump`, `tar` 는 저절로 끝나게 합니다. 미리 죽은 호출은 결과를 알 수 없어서, 최소 30분 뒤 자동으로 풀린 다음에야 다시 시도합니다.
 
-개발할 때는 핫 리로드 방식을 씁니다: `npm run dev:api`, `npm run dev:worker`, `npm run dev:web`. 개발 중에 로그인 없이 관리자 화면에 들어가려면 `.env` 에 `DEV_AUTH_ROLE=admin` 을 설정합니다(운영 환경에서는 시작을 거부합니다).
+개발할 때는 핫 리로드 방식을 씁니다: `npm run dev:api`, `npm run dev:worker`, `npm run dev:web`.

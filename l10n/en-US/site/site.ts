@@ -176,13 +176,6 @@ export const ABOUT = {
   termsAnchor: null as string | null,
 } as const;
 
-/** Notes for administrators on admin pages (optional). */
-export const ADMIN = {
-  feedbackNote: null as string | null,
-  banNote: null as string | null,
-  budgetNote: null as string | null,
-};
-
 /** Examples on the agent page. */
 export const AGENT = {
   /** The "search" row in the MCP tool table: what it searches and how to ask. */

@@ -127,11 +127,297 @@
       "definition": "Popular new models on OpenRouter, API price changes, and rankings of real developer usage."
     },
     {
-      "slug": "amazon",
-      "name": "Amazon / AWS",
+      "slug": "bytedance",
+      "name": "ByteDance / Doubao",
       "group": "company",
-      "entityId": "amazon",
-      "definition": "Amazon's AI news: Bedrock and AWS AI infrastructure, Alexa, its own models and chips, and the Anthropic partnership."
+      "entityId": "bytedance",
+      "aliases": [
+        "ByteDance",
+        "Doubao"
+      ],
+      "definition": "ByteDance Seed's large-model and multimodal research, the Doubao product line, the TRAE coding tool and Volcengine's AI news."
+    },
+    {
+      "slug": "tencent",
+      "name": "Tencent Hunyuan",
+      "group": "company",
+      "entityId": "tencent",
+      "aliases": [
+        "Tencent",
+        "Hunyuan"
+      ],
+      "definition": "Tencent's Hunyuan models, its open 3D and multimodal generation work, and the latest on apps such as Yuanbao."
+    },
+    {
+      "slug": "baidu",
+      "name": "Baidu ERNIE",
+      "group": "company",
+      "entityId": "baidu",
+      "aliases": [
+        "Baidu",
+        "ERNIE"
+      ],
+      "definition": "Baidu's ERNIE model updates and open releases, Baidu AI Cloud and AI businesses such as Apollo Go."
+    },
+    {
+      "slug": "ant-group",
+      "name": "Ant Group / Ling",
+      "group": "company",
+      "entityId": "ant-group",
+      "aliases": [
+        "Ant Ling",
+        "inclusionAI"
+      ],
+      "definition": "Ant Group's Ling models, inclusionAI's open research, and its latest moves in finance and embodied AI."
+    },
+    {
+      "slug": "stepfun",
+      "name": "StepFun",
+      "group": "company",
+      "entityId": "stepfun",
+      "aliases": [
+        "StepFun"
+      ],
+      "definition": "Releases, open-source progress and partnerships for StepFun's Step multimodal, voice and reasoning models."
+    },
+    {
+      "slug": "openbmb",
+      "name": "ModelBest / OpenBMB",
+      "group": "company",
+      "entityId": "openbmb",
+      "aliases": [
+        "MiniCPM"
+      ],
+      "definition": "ModelBest and the OpenBMB community's MiniCPM on-device models, new generations of its small high-performance line and hardware partnerships."
+    },
+    {
+      "slug": "xiaomi",
+      "name": "Xiaomi MiMo",
+      "group": "company",
+      "entityId": "xiaomi",
+      "aliases": [
+        "Xiaomi",
+        "MiMo"
+      ],
+      "definition": "Xiaomi's open MiMo models and reasoning results, plus on-device AI across its phones, cars and home devices."
+    },
+    {
+      "slug": "kling",
+      "name": "Kling AI",
+      "group": "company",
+      "entityId": "kling",
+      "aliases": [
+        "Kuaishou"
+      ],
+      "definition": "Version updates to Kuaishou's Kling video and image generation models, its controllable creation tools and its commercial moves."
+    },
+    {
+      "slug": "meituan",
+      "name": "Meituan LongCat",
+      "group": "company",
+      "entityId": "meituan",
+      "aliases": [
+        "Meituan",
+        "LongCat"
+      ],
+      "definition": "Meituan's LongCat model development and open releases, and AI in local services and autonomous delivery."
+    },
+    {
+      "slug": "sensetime",
+      "name": "SenseTime",
+      "group": "company",
+      "entityId": "sensetime",
+      "aliases": [
+        "SenseTime"
+      ],
+      "definition": "The latest releases and business moves in SenseTime's SenseNova models, multimodal vision and compute infrastructure."
+    },
+    {
+      "slug": "shengshu",
+      "name": "Shengshu / Vidu",
+      "group": "company",
+      "entityId": "shengshu",
+      "aliases": [
+        "Shengshu",
+        "Vidu"
+      ],
+      "definition": "Product updates and funding news for Shengshu's Vidu video generation model and its multi-subject consistency tools."
+    },
+    {
+      "slug": "kunlun",
+      "name": "Kunlun Tech / Skywork",
+      "group": "company",
+      "entityId": "kunlun",
+      "aliases": [
+        "Kunlun"
+      ],
+      "definition": "Kunlun Tech's Tiangong and Skywork models, its AI music and video apps, and its open releases."
+    },
+    {
+      "slug": "xiaohongshu",
+      "name": "Xiaohongshu REDtech",
+      "group": "company",
+      "entityId": "xiaohongshu",
+      "aliases": [
+        "Xiaohongshu",
+        "REDtech",
+        "RedNote"
+      ],
+      "definition": "Xiaohongshu's tech team's latest work on open models, multimodal generation, recommendation and AI search."
+    },
+    {
+      "slug": "jingdong",
+      "name": "JD.com JoyAI",
+      "group": "company",
+      "entityId": "jingdong",
+      "aliases": [
+        "JD.com",
+        "JoyAI"
+      ],
+      "definition": "JD.com's JoyAI models and agent framework, plus industry AI in retail, logistics and digital humans."
+    },
+    {
+      "slug": "unitree",
+      "name": "Unitree",
+      "group": "company",
+      "entityId": "unitree",
+      "aliases": [
+        "Unitree"
+      ],
+      "definition": "Unitree's new humanoid and quadruped robots, motion-control demos, open ecosystem and commercial progress."
+    },
+    {
+      "slug": "manus",
+      "name": "Manus",
+      "group": "company",
+      "entityId": "manus",
+      "aliases": [
+        "Manus"
+      ],
+      "definition": "Capability updates, use cases, commercialization and company news for the general AI agent Manus."
+    },
+    {
+      "slug": "mistral",
+      "name": "Mistral AI",
+      "group": "company",
+      "entityId": "mistral",
+      "definition": "Mistral AI's models and products: open and commercial releases, Le Chat and its enterprise deals."
+    },
+    {
+      "slug": "cohere",
+      "name": "Cohere",
+      "group": "company",
+      "entityId": "cohere",
+      "aliases": [
+        "Cohere Labs"
+      ],
+      "definition": "Enterprise model company Cohere's Command, Embed and Rerank models and its research."
+    },
+    {
+      "slug": "perplexity",
+      "name": "Perplexity",
+      "group": "company",
+      "entityId": "perplexity",
+      "aliases": [
+        "Perplexity"
+      ],
+      "definition": "AI search engine Perplexity's product updates, the Comet browser, deep research features, funding and partnerships."
+    },
+    {
+      "slug": "midjourney",
+      "name": "Midjourney",
+      "group": "company",
+      "entityId": "midjourney",
+      "definition": "Major model updates, web editing tools and community news from AI image and video platform Midjourney."
+    },
+    {
+      "slug": "elevenlabs",
+      "name": "ElevenLabs",
+      "group": "company",
+      "entityId": "elevenlabs",
+      "definition": "ElevenLabs' speech synthesis, real-time voice agents, sound-effect and music models, and commercial progress."
+    },
+    {
+      "slug": "suno",
+      "name": "Suno",
+      "group": "company",
+      "entityId": "suno",
+      "aliases": [
+        "Suno"
+      ],
+      "definition": "Model versions, creative workflows and licensing deals at AI music platform Suno."
+    },
+    {
+      "slug": "cognition",
+      "name": "Cognition",
+      "group": "company",
+      "entityId": "cognition",
+      "aliases": [
+        "Devin"
+      ],
+      "definition": "The latest on Cognition's AI software engineer Devin, Windsurf and autonomous coding agents."
+    },
+    {
+      "slug": "luma-ai",
+      "name": "Luma AI",
+      "group": "company",
+      "entityId": "luma-ai",
+      "aliases": [
+        "Luma Labs"
+      ],
+      "definition": "Luma AI's Dream Machine and Ray video models, 3D generation and creative products."
+    },
+    {
+      "slug": "pixverse",
+      "name": "PixVerse",
+      "group": "company",
+      "entityId": "pixverse",
+      "definition": "Model updates, real-time generation and creator ecosystem news for AIsphere's video platform PixVerse."
+    },
+    {
+      "slug": "figure-ai",
+      "name": "Figure AI",
+      "group": "company",
+      "entityId": "figure-ai",
+      "definition": "Humanoid robot company Figure AI's Helix embodied model, factory deployment demos and funding."
+    },
+    {
+      "slug": "physical-intelligence",
+      "name": "Physical Intelligence",
+      "group": "company",
+      "entityId": "physical-intelligence",
+      "definition": "General-purpose robot foundation models and papers from embodied AI lab Physical Intelligence (π)."
+    },
+    {
+      "slug": "world-labs",
+      "name": "World Labs",
+      "group": "company",
+      "entityId": "world-labs",
+      "definition": "World models, 3D scene generation and products from Fei-Fei Li's spatial intelligence company World Labs."
+    },
+    {
+      "slug": "thinking-machines",
+      "name": "Thinking Machines Lab",
+      "group": "company",
+      "entityId": "thinking-machines",
+      "aliases": [
+        "Thinking Machines"
+      ],
+      "definition": "Research direction, team news and product launches at Mira Murati's Thinking Machines Lab."
+    },
+    {
+      "slug": "safe-superintelligence",
+      "name": "Safe Superintelligence",
+      "group": "company",
+      "entityId": "safe-superintelligence",
+      "definition": "Funding, compute and research news from Ilya Sutskever's Safe Superintelligence (SSI)."
+    },
+    {
+      "slug": "waymo",
+      "name": "Waymo",
+      "group": "company",
+      "entityId": "waymo",
+      "definition": "Waymo's robotaxi expansion, world-model research and next-generation hardware."
     },
     {
       "slug": "apple",
@@ -141,11 +427,21 @@
       "definition": "Apple's AI news: Apple Intelligence features, on-device models, Siri and Apple's machine learning research."
     },
     {
-      "slug": "mistral",
-      "name": "Mistral AI",
+      "slug": "amazon",
+      "name": "Amazon / AWS",
       "group": "company",
-      "entityId": "mistral",
-      "definition": "Mistral AI's models and products: open and commercial releases, Le Chat and its enterprise deals."
+      "entityId": "amazon",
+      "definition": "Amazon's AI news: Bedrock and AWS AI infrastructure, Alexa, its own models and chips, and the Anthropic partnership."
+    },
+    {
+      "slug": "amd",
+      "name": "AMD",
+      "group": "company",
+      "entityId": "amd",
+      "aliases": [
+        "Advanced Micro Devices"
+      ],
+      "definition": "AMD's Instinct AI accelerators, the ROCm open software stack and its compute deals with major AI labs."
     },
     {
       "slug": "agent",
@@ -273,6 +569,24 @@
         "MCP/Tool use"
       ],
       "definition": "The MCP protocol, tool calling (function calling) and ecosystem integrations that connect models to outside software and data."
+    },
+    {
+      "slug": "rag",
+      "name": "RAG",
+      "group": "field",
+      "tags": [
+        "RAG"
+      ],
+      "definition": "Retrieval-augmented generation, where the model looks things up before answering: vector stores, document parsing, knowledge-base design and evaluation practice."
+    },
+    {
+      "slug": "search",
+      "name": "AI search",
+      "group": "field",
+      "tags": [
+        "Search"
+      ],
+      "definition": "AI search products that use large models to change how people find information, Deep Research, and web-connected retrieval."
     },
     {
       "slug": "model-releases",

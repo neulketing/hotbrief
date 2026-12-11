@@ -54,6 +54,6 @@ export const PRESETS: Record<string, ModelPreset> = {
 
 /**
  * The default model of each step (steps are listed on the admin "Models" page): a name above or default. Steps not listed use default.
- * Example: { score: "glm-5.3-flash-selection", groupReview: "mimo-v2.6-flash" }
+ * Example: { score: "glm-5.3-flash-selection", group: "deepseek-flash" }
  */
 export const DEFAULTS: Record<string, string> = {};

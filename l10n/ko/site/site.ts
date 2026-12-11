@@ -175,13 +175,6 @@ export const ABOUT = {
   termsAnchor: null as string | null,
 } as const;
 
-/** 관리자 화면의 안내(선택). */
-export const ADMIN = {
-  feedbackNote: null as string | null,
-  banNote: null as string | null,
-  budgetNote: null as string | null,
-};
-
 /** 에이전트 연결 페이지의 예시. */
 export const AGENT = {
   /** MCP 도구 표의 "검색" 줄: 무엇을 찾을 수 있고 어떻게 물으면 되는지. */

@@ -162,6 +162,347 @@
       "definition": "삼성의 AI 소식: Gauss 모델, 갤럭시 AI 기능, AI 반도체와 HBM 흐름."
     },
     {
+      "slug": "bytedance",
+      "name": "바이트댄스 / Doubao",
+      "group": "company",
+      "entityId": "bytedance",
+      "aliases": [
+        "ByteDance",
+        "더우바오"
+      ],
+      "definition": "바이트댄스 Seed 팀의 대형 모델과 멀티모달 연구, Doubao 제품군, TRAE 코딩 도구, Volcengine 의 AI 동향."
+    },
+    {
+      "slug": "tencent",
+      "name": "텐센트 Hunyuan",
+      "group": "company",
+      "entityId": "tencent",
+      "aliases": [
+        "텐센트",
+        "Tencent",
+        "훈위안",
+        "Hunyuan"
+      ],
+      "definition": "텐센트 Hunyuan 대형 모델, 3D·멀티모달 생성의 오픈소스 진전, Yuanbao 같은 앱 제품의 최근 동향."
+    },
+    {
+      "slug": "baidu",
+      "name": "바이두 ERNIE",
+      "group": "company",
+      "entityId": "baidu",
+      "aliases": [
+        "바이두",
+        "Baidu",
+        "어니",
+        "ERNIE"
+      ],
+      "definition": "바이두 ERNIE 모델의 세대 교체, 오픈소스 공개, 바이두 AI 클라우드와 Apollo Go 같은 AI 사업 진전."
+    },
+    {
+      "slug": "ant-group",
+      "name": "앤트그룹 / Ling",
+      "group": "company",
+      "entityId": "ant-group",
+      "aliases": [
+        "Ant Group",
+        "Ant Ling",
+        "inclusionAI"
+      ],
+      "definition": "앤트그룹 Ling 대형 모델, inclusionAI 오픈소스 연구, 금융과 로봇(피지컬 AI) 방향의 최근 움직임."
+    },
+    {
+      "slug": "stepfun",
+      "name": "StepFun",
+      "group": "company",
+      "entityId": "stepfun",
+      "aliases": [
+        "스텝펀"
+      ],
+      "definition": "StepFun Step 계열 멀티모달·음성·추론 모델의 출시, 오픈소스 진전, 생태계 제휴."
+    },
+    {
+      "slug": "openbmb",
+      "name": "ModelBest / OpenBMB",
+      "group": "company",
+      "entityId": "openbmb",
+      "aliases": [
+        "MiniCPM"
+      ],
+      "definition": "ModelBest 와 OpenBMB 오픈소스 커뮤니티의 MiniCPM 온디바이스 모델, 소형 고성능 계열의 세대 교체와 하드웨어 제휴."
+    },
+    {
+      "slug": "xiaomi",
+      "name": "샤오미 MiMo",
+      "group": "company",
+      "entityId": "xiaomi",
+      "aliases": [
+        "샤오미",
+        "Xiaomi",
+        "MiMo"
+      ],
+      "definition": "샤오미 MiMo 대형 모델의 오픈소스 공개와 추론 성과, 사람·자동차·집을 잇는 생태계의 온디바이스 AI 진전."
+    },
+    {
+      "slug": "kling",
+      "name": "Kling AI",
+      "group": "company",
+      "entityId": "kling",
+      "aliases": [
+        "클링",
+        "콰이쇼우"
+      ],
+      "definition": "콰이쇼우 Kling 영상·이미지 생성 모델의 버전 업데이트, 제어 가능한 창작 기능, 사업화 동향."
+    },
+    {
+      "slug": "meituan",
+      "name": "메이퇀 LongCat",
+      "group": "company",
+      "entityId": "meituan",
+      "aliases": [
+        "메이퇀",
+        "Meituan",
+        "LongCat"
+      ],
+      "definition": "메이퇀 LongCat 대형 모델 개발과 오픈소스 진전, 생활 서비스와 무인 배송 현장의 AI 활용."
+    },
+    {
+      "slug": "sensetime",
+      "name": "센스타임",
+      "group": "company",
+      "entityId": "sensetime",
+      "aliases": [
+        "SenseTime"
+      ],
+      "definition": "센스타임 SenseNova 대형 모델, 멀티모달 비전, 연산 인프라의 최근 출시와 사업 동향."
+    },
+    {
+      "slug": "shengshu",
+      "name": "Shengshu / Vidu",
+      "group": "company",
+      "entityId": "shengshu",
+      "aliases": [
+        "비두"
+      ],
+      "definition": "Shengshu 의 Vidu 영상 생성 모델과 여러 대상의 일관성을 지키는 창작 도구의 제품 업데이트, 투자 유치 소식."
+    },
+    {
+      "slug": "kunlun",
+      "name": "Kunlun Tech / Skywork",
+      "group": "company",
+      "entityId": "kunlun",
+      "aliases": [
+        "Kunlun",
+        "쿤룬"
+      ],
+      "definition": "Kunlun Tech 의 Tiangong·Skywork 계열 대형 모델, AI 음악·영상 앱, 오픈소스 동향."
+    },
+    {
+      "slug": "xiaohongshu",
+      "name": "샤오훙수 REDtech",
+      "group": "company",
+      "entityId": "xiaohongshu",
+      "aliases": [
+        "샤오훙수",
+        "REDtech",
+        "Xiaohongshu",
+        "RedNote"
+      ],
+      "definition": "샤오훙수 기술팀의 오픈소스 모델, 멀티모달 생성, 추천과 AI 검색 분야 최근 성과."
+    },
+    {
+      "slug": "jingdong",
+      "name": "징둥 JoyAI",
+      "group": "company",
+      "entityId": "jingdong",
+      "aliases": [
+        "징둥",
+        "JD.com",
+        "JoyAI"
+      ],
+      "definition": "징둥 JoyAI 대형 모델과 에이전트 프레임워크, 유통·물류와 디지털 휴먼 같은 산업 AI 진전."
+    },
+    {
+      "slug": "unitree",
+      "name": "Unitree",
+      "group": "company",
+      "entityId": "unitree",
+      "aliases": [
+        "유니트리"
+      ],
+      "definition": "유니트리의 휴머노이드와 사족 로봇 신제품, 운동 제어 시연, 오픈소스 생태계와 사업화 진전."
+    },
+    {
+      "slug": "manus",
+      "name": "Manus",
+      "group": "company",
+      "entityId": "manus",
+      "aliases": [
+        "마누스"
+      ],
+      "definition": "범용 AI 에이전트 제품 Manus 의 기능 업데이트, 활용 사례, 사업화와 회사 동향."
+    },
+    {
+      "slug": "mistral",
+      "name": "Mistral AI",
+      "group": "company",
+      "entityId": "mistral",
+      "aliases": [
+        "Mistral",
+        "미스트랄"
+      ],
+      "definition": "유럽 대형 모델 회사 Mistral AI 의 오픈·상용 모델, Le Chat 제품, 기업 제휴 동향."
+    },
+    {
+      "slug": "cohere",
+      "name": "Cohere",
+      "group": "company",
+      "entityId": "cohere",
+      "aliases": [
+        "Cohere Labs",
+        "코히어"
+      ],
+      "definition": "기업용 대형 모델 회사 Cohere 의 Command, Embed, Rerank 계열 모델과 연구 진전."
+    },
+    {
+      "slug": "perplexity",
+      "name": "Perplexity",
+      "group": "company",
+      "entityId": "perplexity",
+      "aliases": [
+        "퍼플렉시티"
+      ],
+      "definition": "AI 검색 엔진 Perplexity 의 제품 업데이트, Comet 브라우저, 딥 리서치 기능, 투자와 제휴 동향."
+    },
+    {
+      "slug": "midjourney",
+      "name": "Midjourney",
+      "group": "company",
+      "entityId": "midjourney",
+      "definition": "AI 이미지·영상 생성 플랫폼 Midjourney 의 모델 메이저 업데이트, 웹 편집 도구, 커뮤니티 동향."
+    },
+    {
+      "slug": "elevenlabs",
+      "name": "ElevenLabs",
+      "group": "company",
+      "entityId": "elevenlabs",
+      "definition": "ElevenLabs 의 음성 합성, 실시간 음성 에이전트, 효과음·음악 모델과 사업화 진전."
+    },
+    {
+      "slug": "suno",
+      "name": "Suno",
+      "group": "company",
+      "entityId": "suno",
+      "aliases": [
+        "수노"
+      ],
+      "definition": "AI 음악 생성 플랫폼 Suno 의 모델 버전 업데이트, 창작 작업 흐름, 저작권 제휴 소식."
+    },
+    {
+      "slug": "cognition",
+      "name": "Cognition",
+      "group": "company",
+      "entityId": "cognition",
+      "aliases": [
+        "Devin",
+        "코그니션"
+      ],
+      "definition": "Cognition 의 AI 소프트웨어 엔지니어 Devin, Windsurf, 자율 코딩 에이전트의 최근 진전."
+    },
+    {
+      "slug": "luma-ai",
+      "name": "Luma AI",
+      "group": "company",
+      "entityId": "luma-ai",
+      "aliases": [
+        "Luma Labs",
+        "루마"
+      ],
+      "definition": "Luma AI 의 Dream Machine 과 Ray 계열 영상 모델, 3D 비전 생성, 창작 제품 동향."
+    },
+    {
+      "slug": "pixverse",
+      "name": "PixVerse",
+      "group": "company",
+      "entityId": "pixverse",
+      "definition": "AIsphere 의 영상 생성 플랫폼 PixVerse 의 모델 업데이트, 실시간 생성, 크리에이터 생태계 동향."
+    },
+    {
+      "slug": "figure-ai",
+      "name": "Figure AI",
+      "group": "company",
+      "entityId": "figure-ai",
+      "definition": "휴머노이드 로봇 회사 Figure AI 의 Helix 피지컬 AI 모델, 공장 투입 시연, 투자 유치 진전."
+    },
+    {
+      "slug": "physical-intelligence",
+      "name": "Physical Intelligence",
+      "group": "company",
+      "entityId": "physical-intelligence",
+      "definition": "피지컬 AI 연구 기관 Physical Intelligence(π)의 범용 로봇 기반 모델과 논문 발표."
+    },
+    {
+      "slug": "world-labs",
+      "name": "World Labs",
+      "group": "company",
+      "entityId": "world-labs",
+      "definition": "페이페이 리가 공동 창업한 공간 지능 회사 World Labs 의 월드 모델, 3D 장면 생성, 제품 동향."
+    },
+    {
+      "slug": "thinking-machines",
+      "name": "Thinking Machines Lab",
+      "group": "company",
+      "entityId": "thinking-machines",
+      "aliases": [
+        "Thinking Machines",
+        "씽킹머신즈"
+      ],
+      "definition": "미라 무라티가 세운 Thinking Machines Lab 의 연구 방향, 팀 동향, 제품 출시."
+    },
+    {
+      "slug": "safe-superintelligence",
+      "name": "Safe Superintelligence",
+      "group": "company",
+      "entityId": "safe-superintelligence",
+      "definition": "일리야 수츠케버가 공동 창업한 Safe Superintelligence(SSI)의 투자 유치, 연산, 연구 동향."
+    },
+    {
+      "slug": "waymo",
+      "name": "Waymo",
+      "group": "company",
+      "entityId": "waymo",
+      "definition": "자율주행 회사 Waymo 의 로보택시 운행 확대, 월드 모델 연구, 차세대 하드웨어 소식."
+    },
+    {
+      "slug": "apple",
+      "name": "Apple",
+      "group": "company",
+      "entityId": "apple",
+      "aliases": [
+        "애플"
+      ],
+      "definition": "애플의 Apple Intelligence, Siri 개선, 자체 칩의 온디바이스 추론, 오픈소스 연구 동향."
+    },
+    {
+      "slug": "amazon",
+      "name": "Amazon / AWS",
+      "group": "company",
+      "entityId": "amazon",
+      "aliases": [
+        "아마존"
+      ],
+      "definition": "아마존 Nova 모델, AWS Bedrock 과 Trainium 연산 칩, Alexa+ 같은 AI 진전."
+    },
+    {
+      "slug": "amd",
+      "name": "AMD",
+      "group": "company",
+      "entityId": "amd",
+      "aliases": [
+        "Advanced Micro Devices"
+      ],
+      "definition": "AMD Instinct AI 가속기, ROCm 오픈소스 소프트웨어 스택, 주요 AI 연구소와의 연산 제휴 동향."
+    },
+    {
       "slug": "agent",
       "name": "AI 에이전트",
       "group": "field",
@@ -287,6 +628,24 @@
         "MCP/도구 호출"
       ],
       "definition": "모델을 바깥 소프트웨어와 데이터에 잇는 MCP 프로토콜, 도구 호출(Function Calling), 각종 생태계 연동."
+    },
+    {
+      "slug": "rag",
+      "name": "RAG 검색 증강 생성",
+      "group": "field",
+      "tags": [
+        "RAG"
+      ],
+      "definition": "모델이 먼저 자료를 찾아본 뒤 답하게 하는 검색 증강 생성: 벡터 DB, 문서 파싱, 지식 베이스 구조, 평가 실무."
+    },
+    {
+      "slug": "search",
+      "name": "AI 검색",
+      "group": "field",
+      "tags": [
+        "검색"
+      ],
+      "definition": "대형 모델로 정보 찾는 방식을 바꾸는 AI 검색 제품, 딥 리서치(Deep Research), 웹 검색 기능의 진전."
     },
     {
       "slug": "model-releases",
