@@ -197,9 +197,18 @@ export interface SiteItemDetail extends ItemSummary {
   /** Indexable, but its own text says no more than its summary: only Google is asked not to index it. */
   googleNoindex: boolean;
   markdownAvailable: boolean;
+  /** Its row's on home when it leads one (counts and other reports over the row's facts); else its own fact's. */
   group: GroupInfo | null;
+  /** When it leads its row on home: the row's other developments of that day, as the row lists them. */
+  developments?: GroupReport[];
+  /** Inlined story follow-ups ("事件后续"), matching `/api/site/stories/:publicId/followups`. */
+  followups?: StoryFollowupsResponse | null;
   hasTranslation: boolean;
   bodyLanguage: "zh" | "original";
+  /** On sites with an English edition, true only when the EN page passes atomic readiness and is not a Chinese-origin stub. */
+  enIndexable?: boolean;
+  /** On English item responses, true when a Chinese-origin body was stripped so the EN page stays noindex. */
+  thinEnglish?: boolean;
   /** The pages its summary names (mentions.ts). */
   mentions: MentionTarget[];
 }
@@ -291,6 +300,27 @@ export interface StoryFactView {
  */
 export const STORY_INDEX_MIN_SOURCES = 2;
 
+export interface StoryArchiveEntry {
+  publicId: string;
+  title: string;
+  summary: string | null;
+  status: "active" | "watching" | "settled";
+  sourceCount: number;
+  reportCount: number;
+  firstReportAt: string | null;
+  latestAt: string | null;
+  topics: TopicLink[];
+}
+
+export interface StoriesArchiveResponse {
+  entries: StoryArchiveEntry[];
+  page: number;
+  pageCount: number;
+  pageSize: number;
+  total: number;
+  latestAt: string | null;
+}
+
 export interface StoryDetail {
   publicId: string;
   title: string;
@@ -322,6 +352,8 @@ export interface StoryDetail {
   related: Array<StoryRef & { relation: "storyline" | "related" }>;
   /** The topics its reports belong to, most reports first. */
   topics: TopicLink[];
+  /** On sites with an English edition, true only when the EN story passes source threshold and atomic readiness. */
+  enIndexable?: boolean;
   /** The pages its overview names (mentions.ts). */
   mentions: MentionTarget[];
 }
@@ -428,9 +460,9 @@ export interface TopicSummary extends TopicLink {
   definition: string;
   /** Companies: their logo mark where the site has one, else their initial. */
   brand: Brand | null;
-  /** Selected reports, one per fact (as v1 and RSS count the selected set). */
+  /** Rows of its selected reports, as home folds them: one per fact, an event's facts of one day in one row. */
   total: number;
-  /** Of those, in the last 30 days. */
+  /** Of those rows, in the last 30 days. */
   recent: number;
   /** Enough content to be listed and indexed. */
   indexable: boolean;
@@ -449,11 +481,23 @@ export interface SearchSuggestions {
   hot: Array<{ rank: number; title: string; to: string }>;
 }
 
+/** A topic page's row: home's row of the same event's day, kept to the topic's facts. */
+export interface TopicPageRow {
+  /** Its place in the list and its day, as home places its rows. */
+  anchorAt: string;
+  group: GroupInfo | null;
+  /** The topic's other facts of the event that day, under the lead. */
+  developments?: GroupReport[];
+}
+
 export interface TopicPage {
   topic: TopicSummary & { groupName: string; /** Every listed report, selected or not. */ poolTotal: number };
   /** The site's modules' parts of the page, under their names; each module's web part draws its own. */
   modules: Record<string, unknown>;
+  /** Each row's lead. */
   items: FeedItemSummary[];
+  /** Each item's row, in the same order. */
+  rows?: TopicPageRow[];
   /** Of the items' tags, each that is a topic's own, with that topic's slug. */
   tagTopics?: Record<string, string>;
   page: number;

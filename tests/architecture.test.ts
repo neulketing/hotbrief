@@ -71,11 +71,37 @@ test("static imports and re-exports do not form initialization cycles", () => {
   assert.deepEqual(paths, [], `请把环中共享的规则放回业务所有者，移除反向依赖：\n${paths.join("\n")}`);
 });
 
-test("the web reaches the backend only over HTTP", () => {
+test("workspace package.json dependencies form a cycle-free DAG and contracts stays free of react-router", () => {
+  const pkgFiles = execFileSync("git", ["ls-files", "*package.json"], { cwd: ROOT, encoding: "utf8" }).trim().split("\n").filter(Boolean);
+  const graph = new Map<string, Set<string>>();
+  for (const file of pkgFiles) {
+    const pkg = JSON.parse(readFileSync(path.join(ROOT, file), "utf8")) as {
+      name?: string;
+      dependencies?: Record<string, string>;
+      devDependencies?: Record<string, string>;
+    };
+    const deps = Object.keys({ ...pkg.dependencies, ...pkg.devDependencies });
+    if (file === "packages/contracts/package.json") {
+      assert.equal(deps.includes("react-router"), false, "@aihot/contracts must stay framework-free without react-router");
+    }
+    if (pkg.name) graph.set(pkg.name, new Set(deps.filter((d) => d.startsWith("@aihot/"))));
+  }
+  const cycles = importCycles(graph).map((nodes) => nodes.join(" → "));
+  assert.deepEqual(cycles, [], `workspace package.json 存在循环依赖环：\n${cycles.join("\n")}`);
+});
+
+test("web routes stay isolated from backend internals and the in-process SSR bridge never reaches DB or paid providers", () => {
   const server = /^(?:packages\/backend\/|apps\/(?:api|worker)\/|modules\/[^/]+\/(?:backend\/|api\/|server(?:\.|$))|site\/modules\/server(?:\.|$))/;
-  const found = violations([...sources("apps/web"), ...moduleWeb()], (file, spec) =>
+  const webViolations = violations([...sources("apps/web/app"), ...moduleWeb()], (file, spec) =>
     spec === "postgres" || spec === "pg-boss" || server.test(workspaceImportPath(file, spec) ?? ""));
-  assert.deepEqual(found, [], "网页通过 HTTP 读取服务端数据；共享的类型和数据定义放在契约中");
+  assert.deepEqual(webViolations, [], "网页只能通过统一只读请求层获取数据，不得直接引入服务端实现或数据库；共享定义放在契约中");
+
+  const bridgeForbidden = /^(?:packages\/backend\/src\/(?:db\.ts|providers\/|admin\/|jobs\/|editorial\/|events\/|sources\/|notify\/)|apps\/worker\/|modules\/[^/]+\/(?:backend\/|api\/|server(?:\.|$)))/;
+  const bridgeViolations = violations(
+    sources("apps/api/src/http").filter(({ file }) => file === "apps/api/src/http/web.ts"),
+    (file, spec) => spec === "postgres" || spec === "pg-boss" || bridgeForbidden.test(workspaceImportPath(file, spec) ?? ""),
+  );
+  assert.deepEqual(bridgeViolations, [], "apps/api/src/http/web.ts 只负责进程内分发只读请求与渲染页面，不得直接引入数据库、写模块或付费 provider");
 });
 
 test("packages never import the apps, contracts stay pure, and nothing below the admin imports it", () => {
@@ -115,7 +141,7 @@ test("backend directories keep decoupled boundaries and shutdownSignal has one s
 
 // Public routes read through the public read faces; the rest are the reader's own writes (feedback) and
 // the image proxy. Admin and ingest routes may call any backend use case.
-const PRIVATE_ROUTES = new Set(["admin.ts", "admin-auth.ts", "ingest.ts"]);
+const PRIVATE_ROUTES = new Set(["admin-auth.ts", "ingest.ts"]);
 const PUBLIC_READS = [
   /^publication\//, /^site\//, /^lib\//, /^config\.ts$/, /^operations\/feedback\.ts$/, /^media\//, /^jobs\/queue\.ts$/, /^modules\.ts$/,
 ];
@@ -144,6 +170,7 @@ const OWNERS: Record<string, string> = {
   selectbench_runs: "admin/selectbench.ts", selectbench_results: "admin/selectbench.ts",
   audit_log: "audit.ts",
   feedback_submission_state: "operations/feedback.ts",
+  media_revocations: "media/revocations.ts", media_displays: "media/revocations.ts",
 };
 
 // Engine settings keys that belong to one owner; callers read and write them through that owner's functions.
@@ -165,6 +192,22 @@ test("the tables that carry a rule are written only by the code that owns it", (
     }
   }
   assert.deepEqual(found, []);
+});
+
+// media_displays (what public pages show) must follow every write of an article's media: a missed write lets a
+// withdrawal skip the new image, or another article's withdrawal revoke an image still shown.
+const MEDIA_WRITE = /\bUPDATE\s+articles\b[^`]*?\bSET\b[^`]*?\b(?:body_html|cover|media|x_post|x_article)\s*=|\b(?:INSERT\s+INTO|UPDATE)\s+translations\b[^`]*?\bbody_html\b/i;
+const MEDIA_RECORDED = /\b(?:refreshShownMedia|updatePresentation|reviseMaterial|publishArticleTx|publishArticle)\(/;
+const MEDIA_WRITES_SHOWING_NOTHING: Record<string, string> = {
+  "packages/backend/src/sources/x-renames.ts": "sets the post author's ID, never its media",
+};
+test("writes of an article's media re-record what its public pages show", () => {
+  const found: string[] = [];
+  for (const { file, text } of [...sources("packages/backend/src"), ...modules()]) {
+    const clean = stripComments(text);
+    if (MEDIA_WRITE.test(clean) && !MEDIA_RECORDED.test(clean) && !MEDIA_WRITES_SHOWING_NOTHING[file]) found.push(file);
+  }
+  assert.deepEqual(found, [], "call refreshShownMedia (publication/publish.ts) after writing an article's media");
 });
 
 test("encapsulated settings keys are queried only by their owners", () => {
@@ -225,7 +268,7 @@ const PRODUCTION = ["packages/backend/src", "packages/contracts/src", "apps/api/
 const modules = (kind?: RegExp) => (existsSync(path.join(ROOT, "modules")) ? sources("modules", kind).filter(({ file }) => !/\/(tests|scripts)\//.test(file)) : []);
 /** The modules' pages: each one's web.tsx and web/ folder. */
 const moduleWeb = (kind?: RegExp) => modules(kind).filter(({ file }) => /^modules\/[^/]+\/web(?:\.|\/)/.test(file));
-const production = () => [...PRODUCTION.flatMap((dir) => sources(dir)), { file: "apps/web/server.ts", text: readFileSync(path.join(ROOT, "apps/web/server.ts"), "utf8") }, ...modules()];
+const production = () => [...PRODUCTION.flatMap((dir) => sources(dir)), ...modules()];
 const words = (text: string) => new Set(text.match(/[A-Za-z_][A-Za-z0-9_]*/g));
 
 test("article identifiers use the same format at every entry point", () => {
@@ -238,8 +281,11 @@ test("every table and column is used by the code that reads and writes the datab
   const files = [...["packages/backend/src", "apps/api/src", "apps/worker/src"].flatMap((dir) => sources(dir)), ...modules()].map(({ text }) => words(text));
   const columns = await sql<{ table_name: string; column_name: string }[]>`
     SELECT table_name, column_name FROM information_schema.columns WHERE table_schema = 'public' AND table_name <> 'schema_migrations'`;
+  // Engine web admin sessions are retired; a following release drops these tables after old processes stop.
+  const pendingRemovalTables = new Set(["admin_users", "admin_sessions"]);
   const unused = new Set<string>();
   for (const { table_name: table, column_name: column } of columns) {
+    if (pendingRemovalTables.has(table)) continue;
     const users = files.filter((names) => names.has(table));
     if (users.length === 0) unused.add(`table ${table}`);
     // created_at is the row's own timestamp, kept on every table for operations (service_prices uses updated_at instead).
@@ -516,7 +562,6 @@ test("public web loaders use loadOr404, meta titles use titled/pageMeta, and tou
     "apps/web/app/lib/api.server.ts", // definition itself
     "apps/web/app/features/item/page.server.ts", // optional followups probe (.catch(() => null))
     "apps/web/app/routes/about.tsx", // optional contact/stats probes
-    "apps/web/app/routes/admin-login.tsx", // login options probe
     "apps/web/app/routes/agent.tsx", // optional health badge probe
   ]);
   const bareApiGet = [...sources("apps/web/app", /\.tsx?$/), ...moduleWeb(/\.tsx?$/)]
@@ -549,7 +594,7 @@ test("public web loaders use loadOr404, meta titles use titled/pageMeta, and tou
     MODULES.flatMap((m) => (m.pages ?? []).flatMap((p) => ("layout" in p ? p.pages : [p])).filter((p) => p.admin).map((p) => `modules/${m.name}/${p.file}`)),
   );
   const nonAdminRoutes = [...sources("apps/web/app/routes", /\.tsx$/), ...moduleWeb(/\.tsx$/)]
-    .filter(({ file }) => !file.startsWith("apps/web/app/routes/admin/") && file !== "apps/web/app/routes/admin-login.tsx" && !adminModuleFiles.has(file));
+    .filter(({ file }) => file !== "apps/web/app/routes/admin/module-layout.tsx" && !adminModuleFiles.has(file));
   const manualMeta = nonAdminRoutes
     .filter(({ text }) => {
       const clean = stripComments(text);
@@ -569,7 +614,6 @@ test("public read code never transitively imports paid providers", () => {
     `${BACKEND}/providers/embeddings.ts`,
     `${BACKEND}/providers/jina.ts`,
     `${BACKEND}/providers/socialdata.ts`,
-    `${BACKEND}/providers/dajiala.ts`,
   ]);
   const reachable = (start: string): Set<string> => {
     const seen = new Set<string>([start]);
@@ -585,6 +629,7 @@ test("public read code never transitively imports paid providers", () => {
   const publicEntries = [
     ...sourceFiles(`${BACKEND}/publication/**/*.ts`),
     ...["v1.ts", "agent.ts", "feeds.ts", "mcp.ts", "static.ts", "media.ts"].map((f) => `apps/api/src/routes/${f}`),
+    "apps/api/src/http/web.ts",
     ...sourceFiles("apps/web/app/**/*.{ts,tsx}"),
   ].filter((f) => graph.has(f));
   const found: string[] = [];
@@ -658,6 +703,7 @@ test("paid providers route through receipts and restrict unknown-outcome re-bill
 test("paid provider calls never run inside sql.begin transactions", () => {
   const paidCallNames = new Set([
     "chatJson", "chatText", "embed", "embedTexts", "embedBatch",
+    "ensureEmbeddings", "ensureInt8Embeddings", "embedTextsEphemeral",
     "fetchViaJina", "paidRequest", "fetchXPosts", "fetchXUser", "fetchXThread", "socialDataRequest",
   ]);
   const found: string[] = [];
@@ -748,4 +794,12 @@ test("shared UI primitives in components/ui do not depend on features, routes, o
     return !!target && (target.startsWith("apps/web/app/features/") || target.startsWith("apps/web/app/routes/") || target.startsWith("modules/"));
   });
   assert.deepEqual(found, [], "keep components/ui pure; move feature-specific views to features/ or the owning module's web/ folder");
+});
+
+test("shared clustering engine under events/ stays industry-agnostic without hardcoded AI brand regexes", () => {
+  const brandLiteral = /\b(?:openai|anthropic|deepseek|gemini|claude|qwen|minimax|zhipu|bytedance|longcat|mimo)\b/i;
+  const hardcoded = sources(`${BACKEND}/events`)
+    .filter(({ text }) => brandLiteral.test(stripComments(text)))
+    .map(({ file }) => file);
+  assert.deepEqual(hardcoded, [], "packages/backend/src/events/ must receive industry vocabularies via @aihot/industry/taxonomy GROUPING_PACK, never hardcode AI brand patterns");
 });

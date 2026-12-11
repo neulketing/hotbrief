@@ -96,9 +96,8 @@ export async function collectFindings(now = Date.now(), open?: AlertState): Prom
 
 async function readFindings(now: number, open?: AlertState, checks = ALL_CHECKS): Promise<FindingWithCoverage[]> {
   const announced = open ?? await alertState();
-  const out: FindingWithCoverage[] = [];
-  for (const check of checks) out.push(...(await check(now, announced)));
-  return out;
+  const batches = await Promise.all(checks.map((check) => check(now, announced)));
+  return batches.flat();
 }
 
 function withoutCoveredFindings(findings: FindingWithCoverage[]): Finding[] {
@@ -114,9 +113,13 @@ async function contentCollection(now: number, open: AlertState): Promise<Finding
     JOIN sources s ON s.id = a.source_id WHERE s.participation_mode = 'editorial' AND a.discovered_at > now() - interval '1 day'`;
   const quietFor = last?.at ? now - last.at.getTime() : Infinity;
   if (quietFor <= QUIET_MINUTES * 60_000) return [];
-  // Fetches still succeeding with nothing new is the sources being quiet, not collection stopping.
-  const [fetching] = quietFor <= QUIET_FETCHING_MINUTES * 60_000 ? await sql`SELECT 1 FROM fetch_runs f JOIN sources s ON s.id = f.source_id
-    WHERE s.participation_mode = 'editorial' AND f.status = 'ok' AND f.started_at > ${new Date(now - QUIET_MINUTES * 60_000)} LIMIT 1` : [];
+  // Fetches still succeeding with nothing new (including unchanged 304 heartbeats on sources.last_ok_at) is the sources being quiet, not collection stopping.
+  const quietSince = new Date(now - QUIET_MINUTES * 60_000);
+  const [fetching] = quietFor <= QUIET_FETCHING_MINUTES * 60_000 ? await sql`SELECT 1 WHERE
+    EXISTS (SELECT 1 FROM fetch_runs f JOIN sources s ON s.id = f.source_id
+      WHERE s.participation_mode = 'editorial' AND f.status = 'ok' AND f.started_at > ${quietSince})
+    OR EXISTS (SELECT 1 FROM sources s
+      WHERE s.enabled AND s.participation_mode = 'editorial' AND s.health = 'ok' AND s.last_ok_at > ${quietSince})` : [];
   if (fetching) return [];
   // A site without an enabled source has nothing to collect.
   const [anySource] = await sql`SELECT 1 FROM sources WHERE enabled AND participation_mode = 'editorial' LIMIT 1`;
@@ -348,9 +351,8 @@ async function baiduPushFailing(now: number): Promise<FollowUp[]> {
 
 /** What the site's modules find. */
 async function moduleAlerts(now: number): Promise<Finding[]> {
-  const out: Finding[] = [];
-  for (const m of serverModules()) if (m.alerts) out.push(...(await m.alerts(now)));
-  return out;
+  const batches = await Promise.all(serverModules().map((m) => (m.alerts ? m.alerts(now) : Promise.resolve([]))));
+  return batches.flat();
 }
 
 /**
@@ -446,9 +448,8 @@ async function waitingQueues(now: number): Promise<FollowUp[]> {
 
 /** The site's modules' follow-ups. */
 async function moduleFollowUps(now: number): Promise<FollowUp[]> {
-  const out: FollowUp[] = [];
-  for (const m of serverModules()) if (m.followUps) out.push(...(await m.followUps(now)));
-  return out;
+  const batches = await Promise.all(serverModules().map((m) => (m.followUps ? m.followUps(now) : Promise.resolve([]))));
+  return batches.flat();
 }
 
 /** Current routing describes possible impact; recent failed calls do not prove every step has stopped. */
@@ -465,7 +466,6 @@ const PROVIDERS: Record<string, { name: string; where: string; stops?: string }>
   mimo: { name: "小米 MiMo", where: "小米 MiMo 开放平台" },
   socialdata: { name: "SocialData", stops: "X（推特）上的新内容收不到", where: "SocialData 后台" },
   jina: { name: "Jina", stops: "部分文章取不到正文", where: "Jina 后台" },
-  dajiala: { name: "极致了（Dajiala）", stops: "公众号新文章收不到", where: "极致了后台" },
 };
 const provider = (service: string) => serverModules().find((module) => module.providers?.[service])?.providers?.[service] ?? PROVIDERS[service];
 export const providerName = (service: string) => provider(service)?.name ?? service;
