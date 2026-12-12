@@ -133,7 +133,7 @@ export interface EngineHooks {
    * An article's public content changed; a former event is included when its membership moved.
    * `reduced`: something public is now shown less, as publication judged it (`PublishResult`).
    */
-  articleChanged: (change: { id: string; kind: "detail" | "body" | "content"; reduced?: boolean; reason: string; previousStoryIds?: number[]; extraMediaUrls?: string[] }, tx: Db) => Promise<void>;
+  articleChanged: (change: { id: string; kind: "detail" | "body" | "content"; reduced?: boolean; reason: string; previousStoryIds?: number[]; previousTopicSlugs?: string[]; extraMediaUrls?: string[] }, tx: Db) => Promise<void>;
   /** A source's articles were published again after changing its public metadata or permissions. */
   sourceRepublished: (change: { sourceId: string }) => Promise<void>;
   /**
@@ -146,7 +146,7 @@ export interface EngineHooks {
   /** A report was published, or what one shows changed. */
   reportsChanged: (change: { reason: string }, tx: Db) => Promise<void>;
   /** One or more stories changed outside an article publication (digest updated/cleared, or stories merged). */
-  storyChanged: (change: { publicIds: string[]; reason: string }, tx: Db) => Promise<void>;
+  storyChanged: (change: { publicIds: string[]; reason: string; digestOnly?: true }, tx: Db) => Promise<void>;
   /** A module's public data changed and its cached surfaces need invalidation. */
   moduleChanged: (change: { module: string; target?: string; urls?: string[]; prefixes?: string[]; reason: string; secondPass?: boolean }, tx: Db) => Promise<void>;
   /** The English worker stored one or more newly translated texts in english_copy. */
@@ -242,6 +242,14 @@ export interface Previewer {
   actor: string;
 }
 
+/**
+ * Retention and storage class of each PostgreSQL table owned by the engine or a module:
+ * - `"bounded"`: pruned or payload-compacted automatically by daily retention (`operations/retention.ts` or module `retention`).
+ * - `"core"`: bounded core business truth, configuration, or primary entity ledger.
+ * - `"pending_removal"`: write-stopped legacy table awaiting blue/green drop in a follow-up migration.
+ */
+export type TableRetentionClass = "bounded" | "core" | "pending_removal";
+
 export interface ServerModule {
   /** Its folder under modules/. */
   name: string;
@@ -280,6 +288,10 @@ export interface ServerModule {
   alerts?: (now: number) => Promise<Finding[]>;
   /** Its share of the daily retention run (operations/retention.ts): what it deleted or aggregated. */
   retention?: (now: Date) => Promise<Record<string, unknown>>;
+  /** PostgreSQL tables owned by this module, classified for retention governance (tests/architecture.test.ts). */
+  tables?: Readonly<Record<string, TableRetentionClass>>;
+  /** Write-stopped legacy columns (`table.column`) awaiting blue/green drop after offloading to disk. */
+  pendingRemovalColumns?: readonly string[];
   on?: Partial<EngineHooks>;
   /**
    * The Chinese its English answers show, for the worker to translate (editorial/english.ts; publication/english.ts
@@ -384,6 +396,7 @@ export function installModules(modules: readonly ServerModule[]): void {
   assertUniqueKeys("source kind", modules.flatMap((m) => Object.keys(m.sourceKinds ?? {}).map((k) => [k, m.name] as const)));
   assertUniqueKeys("schedule", modules.flatMap((m) => (m.schedules ?? []).map((s) => [s.name, m.name] as const)));
   assertUniqueKeys("queue", modules.flatMap((m) => (m.queues ?? []).map((q) => [q.name, m.name] as const)));
+  assertUniqueKeys("table", modules.flatMap((m) => Object.keys(m.tables ?? {}).map((k) => [k, m.name] as const)));
   installed = modules;
 }
 
@@ -454,8 +467,8 @@ export async function emit<K extends Exclude<keyof EngineHooks, "requestAnswered
     const [, tx] = args as Parameters<EngineHooks["reportsChanged"]>;
     await notifyPublicCache("reports", tx);
   } else if (hook === "storyChanged") {
-    const [, tx] = args as Parameters<EngineHooks["storyChanged"]>;
-    await notifyPublicCache("lists", tx);
+    const [change, tx] = args as Parameters<EngineHooks["storyChanged"]>;
+    await notifyPublicCache(change.digestOnly ? "story-digest" : "lists", tx);
   }
   for (const m of installed) {
     const handler = m.on?.[hook] as ((...a: Parameters<EngineHooks[K]>) => Promise<void>) | undefined;
